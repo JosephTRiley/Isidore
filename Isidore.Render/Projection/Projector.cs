@@ -361,7 +361,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual Item CloneImp()
+        protected override Item CloneImp()
         {
             Projector newCopy = (Projector)MemberwiseClone();
 

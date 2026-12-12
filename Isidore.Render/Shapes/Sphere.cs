@@ -274,7 +274,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Shape CloneImp()
+        protected override Item CloneImp()
         {
             Sphere newCopy = (Sphere)MemberwiseClone();
 
