@@ -100,9 +100,13 @@ namespace Isidore.Render
             Item baseCast = copy; // This is a shallow copy
             base.DeepCopyOverride(ref baseCast);
 
-            // List<MaterialStack> Materials
-            List<Material> matCopy = new List<Material>();
-            Materials.ForEach(mat => matCopy.Add(mat.Clone()));
+            // List<Material> Materials (null when none are set)
+            if (Materials != null)
+            {
+                List<Material> matCopy = new List<Material>();
+                Materials.ForEach(mat => matCopy.Add(mat.Clone()));
+                copy.Materials = matCopy;
+            }
         }
 
         #endregion Methods
