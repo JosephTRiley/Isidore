@@ -197,12 +197,16 @@ namespace Isidore.Load
                         val = double.Parse(str, NumberStyles.Float,
                             CultureInfo.InvariantCulture);
                     }
-                    // Some NAS formats will write small exponentials 
-                    // without the "E" text, this inserts it
+                    // Some NAS formats will write exponentials 
+                    // without the "E" text (1.5-3, 1.5+3), this inserts
+                    // it before the exponent's sign (not a leading sign)
                     catch
                     {
-                        int ind = str.LastIndexOf("-");
-                        string newStr = str.Insert(ind, "E");
+                        string trimmed = str.Trim();
+                        int ind = trimmed.LastIndexOfAny(new[] { '-', '+' });
+                        if (ind < 1)
+                            throw;
+                        string newStr = trimmed.Insert(ind, "E");
                         val = double.Parse(newStr, NumberStyles.Float,
                             CultureInfo.InvariantCulture);
                     }
