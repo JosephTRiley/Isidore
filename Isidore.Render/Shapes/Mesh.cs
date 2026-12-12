@@ -369,9 +369,13 @@ namespace Isidore.Render
                     }
                 }
 
-                // If there has been an intersection, this 
-                // avoids tracing facets in boxes further away
-                if (intersected)
+                // If there has been an intersection nearer than the
+                // next box starts, no facet in a further box can be
+                // nearer, so this avoids tracing them. (A facet found
+                // in this box can be hit beyond it, so the next box
+                // must still be checked when it starts before the hit.)
+                if (intersected && (oIdx + 1 >= oData.Count ||
+                    ray.IntersectData.Travel <= oData[oIdx + 1].NearTravel))
                     break;
             }
 
