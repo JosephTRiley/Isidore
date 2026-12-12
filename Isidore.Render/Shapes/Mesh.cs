@@ -335,12 +335,18 @@ namespace Isidore.Render
                             // Intersect Point
                             Point iPt = ray.Propagate(travel);
 
-                            // Normal
+                            // Normal (interpolated from the vertex normals,
+                            // or the facet's own normal when a vertex has
+                            // none)
+                            Normal norm0 = globalVertices[Facets[facetIdx][0]].Normal;
+                            Normal norm1 = globalVertices[Facets[facetIdx][1]].Normal;
+                            Normal norm2 = globalVertices[Facets[facetIdx][2]].Normal;
                             Normal norm = new Normal();
-                            norm.Comp = baryInterpolate(fData.Item3,
-                                globalVertices[Facets[facetIdx][0]].Normal.Comp,
-                                globalVertices[Facets[facetIdx][1]].Normal.Comp,
-                                globalVertices[Facets[facetIdx][2]].Normal.Comp);
+                            if (norm0 == null || norm1 == null || norm2 == null)
+                                norm.Comp = (double[])normal[facetIdx].Comp.Clone();
+                            else
+                                norm.Comp = baryInterpolate(fData.Item3,
+                                    norm0.Comp, norm1.Comp, norm2.Comp);
                             // (Interpolating unit normals shortens them)
                             norm = norm.CopyNormalize();
 
