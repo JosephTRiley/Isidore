@@ -34,7 +34,7 @@ namespace Isidore.Render
         /// <param name="absoluteValueNoise"> Flag for whether the octave
         /// noise is added (F) or its absolute values (T) </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="shift"> Additional spatial offset applied to the 
         /// noise coordinates</param>
         /// <param name="multiplier"> Factor multiplied to the noise 
@@ -63,7 +63,7 @@ namespace Isidore.Render
         /// <param name="absoluteValueNoise"> Flag for whether the octave
         /// noise is added (F) or its absolute values (T) </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="noiseParams"> The noise parameters </param>
         public PerlinTurbulenceNoise(NoiseFunction noiseFunc, double minFreq, 
             double maxFreq, bool absoluteValueNoise, double lacunarity,
