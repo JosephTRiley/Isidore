@@ -319,6 +319,10 @@ namespace Isidore.Render
                 V -= Math.Floor(V);
             }
 
+            // Alpha map check (as for billboards and spheres)
+            if (!getAlpha(U, V))
+                return false;
+
             // Intersect data
             ShapeSpecificData sData = new ShapeSpecificData(
                 globalNormal, cosIncAng, U, V);
