@@ -258,10 +258,14 @@ namespace Isidore.Load
                     int len = DataField.GIDi.Length; // Data length
                     int[] patch = new int[len]; // patch description
                     // Coverts and records each patch node
+                    // (G5-G10 are the optional mid-edge nodes: when
+                    // absent or blank they are left as 0)
                     for (int idx = 0; idx < len; idx++)
                     {
-                        patch[idx] = int.Parse(
-                            dataEntry[DataField.GIDi[idx]]);
+                        int field = DataField.GIDi[idx];
+                        if (field < dataEntry.Length &&
+                            !string.IsNullOrWhiteSpace(dataEntry[field]))
+                            patch[idx] = int.Parse(dataEntry[field]);
                     }
                     return patch;
                 }
