@@ -341,6 +341,8 @@ namespace Isidore.Render
                                 globalVertices[Facets[facetIdx][0]].Normal.Comp,
                                 globalVertices[Facets[facetIdx][1]].Normal.Comp,
                                 globalVertices[Facets[facetIdx][2]].Normal.Comp);
+                            // (Interpolating unit normals shortens them)
+                            norm = norm.CopyNormalize();
 
                             // Cosine angle of incidence
                             double cosAngInc = -ray.Dir.Dot(norm);
