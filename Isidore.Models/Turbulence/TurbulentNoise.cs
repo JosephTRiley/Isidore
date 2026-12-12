@@ -95,7 +95,8 @@ namespace Isidore.Models
 
                 // Adds the frequency noise to the summed noise
                 noise += inoise;
-                fac += power;
+                // Variance of this octave (power squared)
+                fac += power * power;
             }
 
             // Scales noise value to standard normal;
