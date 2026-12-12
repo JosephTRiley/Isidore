@@ -39,7 +39,7 @@ namespace Isidore_Tests
             //double maxFreq = 8;
             double minFreq = 0.25;
             double maxFreq = 16;
-            double H = 1 / 3;
+            double H = 1.0 / 3;
             NoiseDistribution normDist = 0;
             NoiseDistribution lognormDist = NoiseDistribution.LogNormal;
             Vector noisePos = new Vector(new double[]
