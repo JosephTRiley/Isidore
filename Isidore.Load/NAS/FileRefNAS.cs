@@ -190,6 +190,10 @@ namespace Isidore.Load
                 /// <returns> Parsed number </returns>
                 public static double parseAsDouble(string str)
                 {
+                    // A blank real field takes its default of 0.0
+                    if (string.IsNullOrWhiteSpace(str))
+                        return 0.0;
+
                     double val;
                     // Regular System parse
                     try
