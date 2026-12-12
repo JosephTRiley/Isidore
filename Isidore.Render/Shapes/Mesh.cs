@@ -577,23 +577,25 @@ namespace Isidore.Render
             //protected Vertices localVertices;
             copy.localVertices = localVertices.Clone();
 
+            // (The global members are null until AdvanceToTime is called)
+
             //protected Vertices globalVertices;
-            copy.globalVertices = globalVertices.Clone();
+            copy.globalVertices = globalVertices?.Clone();
 
             //public List<int[]> Facets;
             copy.Facets = Facets.Select(f => (int[])f.Clone()).ToList();
 
             //private Vector[] edge1;
-            copy.edge1 = edge1.Select(e => e.Clone()).ToArray();
+            copy.edge1 = edge1?.Select(e => e.Clone()).ToArray();
 
             //private Vector[] edge2;
-            copy.edge2 = edge2.Select(e => e.Clone()).ToArray();
+            copy.edge2 = edge2?.Select(e => e.Clone()).ToArray();
 
             //private Vector[] normal;
-            copy.normal = normal.Select(n => n.Clone()).ToArray();
+            copy.normal = normal?.Select(n => n.Clone()).ToArray();
 
             //private MeshOctree octree;
-            copy.octree = octree.Clone();
+            copy.octree = octree?.Clone();
     }
 
         #endregion Methods
