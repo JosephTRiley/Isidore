@@ -108,7 +108,7 @@ namespace Isidore.Render
             if (siTag > -1)
             {
                 // Deep copies the spectral irradiance
-                SpectralIrradiance sI = (SpectralIrradiance)reflectProp[iTag];
+                SpectralIrradiance sI = (SpectralIrradiance)reflectProp[siTag];
                 // Scales the reflected irradiance
                 double[] scale = Interpolate.Linear(sI.Wavelength,
                     Reflectance.Wavelength, Reflectance.Coefficient);
