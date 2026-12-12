@@ -158,7 +158,7 @@ namespace Isidore.Render
         new public RenderRay CopyTransform(Transform trans, bool inverse = false)
         {
             RenderRay newRay = Clone();
-            newRay.Transform(trans);
+            newRay.Transform(trans, inverse);
             return newRay;
         }
 
