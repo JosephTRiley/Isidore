@@ -235,6 +235,8 @@ namespace Isidore.Render
             NewInst.IntersectPt = IntersectPt.Clone();
             NewInst.Body = Body;
             NewInst.HitTransform = HitTransform;
+            if (BodySpecificData != null)
+                NewInst.BodySpecificData = BodySpecificData.Clone();
 
             if (Properties != null)
                 NewInst.Properties = Properties.Clone();
