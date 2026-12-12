@@ -19,10 +19,8 @@ namespace Isidore.Matlab
         /// <param name="Arr"> Data array to pass to MatLab </param>
         public static void Put<T>(MLApp.MLApp matlab, string name, T[,] Arr)
         {
-            // Transposes array
-            T[,] tArr = Isidore.Maths.Arr.Transpose(Arr);
-            // Pushes it to MatLab
-            matlab.PutWorkspaceData(name, "base", tArr);
+            // Transposes array and pushes it to MatLab
+            PutValue(matlab, name, Isidore.Maths.Arr.Transpose(Arr));
         }
 
         /// <summary>
@@ -34,7 +32,7 @@ namespace Isidore.Matlab
         /// <param name="Arr"> Data array to pass to MatLab </param>
         public static void Put<T>(MLApp.MLApp matlab, string name, T[] Arr)
         {
-            matlab.PutWorkspaceData(name, "base", Arr);
+            PutValue(matlab, name, Arr);
         }
 
         /// <summary>
@@ -46,7 +44,7 @@ namespace Isidore.Matlab
         /// <param name="val"> Variable to pass to MatLab </param>
         public static void Put<T>(MLApp.MLApp matlab, string name, T val)
         {
-            matlab.PutWorkspaceData(name, "base", val);
+            PutValue(matlab, name, val);
         }
 
         // This is cool but needs more work, there's a problem in that
@@ -108,16 +106,16 @@ namespace Isidore.Matlab
             string name, T[,] Arr)
         {
             ValidateName(name);
-            string frame = "isidoreFrame" + Guid.NewGuid().ToString("N");
+            string prefix = "isidoreFrame" + Guid.NewGuid().ToString("N");
             try
             {
-                matlab.PutWorkspaceData(frame, "base", Isidore.Maths.Arr.Transpose(Arr));
-                ExecuteChecked(matlab, $"if exist('{name}','var'), {name}=cat(3,{name},{frame}); " +
+                Upload(matlab, prefix, Isidore.Maths.Arr.Transpose(Arr), frame =>
+                    $"if exist('{name}','var'), {name}=cat(3,{name},{frame}); " +
                     $"else, {name}={frame}; end;");
             }
             finally
             {
-                matlab.Execute("clear " + frame);
+                matlab.Execute($"clear {prefix}*;");
             }
         }
 
@@ -134,16 +132,16 @@ namespace Isidore.Matlab
             T Val)
         {
             ValidateName(name);
-            string value = "isidoreValue" + Guid.NewGuid().ToString("N");
+            string prefix = "isidoreValue" + Guid.NewGuid().ToString("N");
             try
             {
-                matlab.PutWorkspaceData(value, "base", Val);
-                ExecuteChecked(matlab, $"if exist('{name}','var'), {name}=[{name},{value}]; " +
+                Upload(matlab, prefix, Val, value =>
+                    $"if exist('{name}','var'), {name}=[{name},{value}]; " +
                     $"else, {name}={value}; end;");
             }
             finally
             {
-                matlab.Execute("clear " + value);
+                matlab.Execute($"clear {prefix}*;");
             }
         }
 
@@ -178,14 +176,15 @@ namespace Isidore.Matlab
                         for (int yI = 0; yI < yLen; yI++)
                             frame[yI, xI] = convert(Arr3D[xI, yI, fI]);
                     // Pushes it to MatLab
-                    matlab.PutWorkspaceData(slice, "base", frame);
-                    ExecuteChecked(matlab, $"{volume}(:,:,{fI + 1})={slice};");
+                    int f = fI + 1;
+                    Upload(matlab, $"{slice}f{fI}", frame, uploaded =>
+                        $"{volume}(:,:,{f})={uploaded}; clear {uploaded};");
                 }
                 ExecuteChecked(matlab, $"{name}={volume};");
             }
             finally
             {
-                matlab.Execute($"clear {volume} {slice};");
+                matlab.Execute($"clear {volume} {slice}*;");
             }
         }
 
@@ -222,14 +221,15 @@ namespace Isidore.Matlab
                             for (int i0 = 0; i0 < len0; i0++)
                                 frame[i0, i1] = convert(Arr4D[i0, i1, i2, i3]);
                         // Pushes it to MatLab
-                        matlab.PutWorkspaceData(slice, "base", frame);
-                        ExecuteChecked(matlab, $"{volume}(:,:,{i2 + 1},{i3 + 1})={slice};");
+                        int f2 = i2 + 1, f3 = i3 + 1;
+                        Upload(matlab, $"{slice}f{i2}_{i3}", frame, uploaded =>
+                            $"{volume}(:,:,{f2},{f3})={uploaded}; clear {uploaded};");
                     }
                 ExecuteChecked(matlab, $"{name}={volume};");
             }
             finally
             {
-                matlab.Execute($"clear {volume} {slice};");
+                matlab.Execute($"clear {volume} {slice}*;");
             }
         }
 
@@ -293,19 +293,73 @@ namespace Isidore.Matlab
             }
         }
 
+        private const int UploadAttempts = 10;
+
+        /// <summary>
+        /// Puts a value into the MatLab base workspace under a temporary
+        /// name and runs a command that uses it. While MatLab is still
+        /// drawing figures, PutWorkspaceData can return without the
+        /// variable being there when the next command runs. The command
+        /// therefore runs only if the variable exists, checked in the same
+        /// statement, and a missing upload is retried under a fresh name
+        /// (so a late arrival cannot overwrite newer data).
+        /// </summary>
+        /// <param name="matlab"> MatLab COM instance </param>
+        /// <param name="prefix"> Temporary variable name prefix </param>
+        /// <param name="value"> Value to upload </param>
+        /// <param name="command"> Builds the command from the temporary
+        /// variable name </param>
+        private static void Upload(MLApp.MLApp matlab, string prefix, object value,
+            Func<string, string> command)
+        {
+            string done = "isidoreDone" + Guid.NewGuid().ToString("N");
+            for (int attempt = 1; attempt <= UploadAttempts; attempt++)
+            {
+                string temp = prefix + "_" + attempt;
+                matlab.PutWorkspaceData(temp, "base", value);
+                string output = ExecuteChecked(matlab,
+                    $"if exist('{temp}','var'), {command(temp)} disp('{done}'); end;");
+                if (output.Contains(done))
+                    return;
+                matlab.Execute("drawnow;");
+            }
+            throw new InvalidOperationException(
+                $"MATLAB did not receive the data after {UploadAttempts} attempts.");
+        }
+
+        private static void PutValue(MLApp.MLApp matlab, string name, object value)
+        {
+            ValidateName(name);
+            string prefix = "isidorePut" + Guid.NewGuid().ToString("N");
+            try
+            {
+                Upload(matlab, prefix, value, temp => $"{name}={temp};");
+            }
+            finally
+            {
+                matlab.Execute($"clear {prefix}*;");
+            }
+        }
+
         private static void ValidateName(string name)
         {
             if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z][A-Za-z0-9_]*\z"))
                 throw new ArgumentException("Expected a MATLAB variable name.", nameof(name));
         }
 
-        private static void ExecuteChecked(MLApp.MLApp matlab, string command)
+        /// <summary>
+        /// Runs a command, throwing if it raises a MatLab error
+        /// </summary>
+        /// <returns> The command's output </returns>
+        private static string ExecuteChecked(MLApp.MLApp matlab, string command)
         {
             string exception = "isidoreError" + Guid.NewGuid().ToString("N");
-            string error = matlab.Execute($"try, {command} catch {exception}, " +
-                $"disp({exception}.message); clear {exception}; end;");
-            if (!string.IsNullOrWhiteSpace(error))
-                throw new InvalidOperationException(error.Trim());
+            string output = matlab.Execute($"try, {command} catch {exception}, " +
+                $"disp(['{exception}' {exception}.message]); clear {exception}; end;") ?? "";
+            int at = output.IndexOf(exception, StringComparison.Ordinal);
+            if (at >= 0)
+                throw new InvalidOperationException(output.Substring(at + exception.Length).Trim());
+            return output;
         }
     }
 }
