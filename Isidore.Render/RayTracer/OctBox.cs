@@ -247,7 +247,9 @@ namespace Isidore.Render
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }

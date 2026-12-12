@@ -131,7 +131,9 @@ namespace Isidore.Render
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }
@@ -148,9 +150,8 @@ namespace Isidore.Render
             DeepCopyOverride(ref baseCast);
 
             // public List<int> FacetOverlap;
-            List<int> newList = new List<int>();
-            FacetOverlap.ForEach(n => newList.Add(n));
-            copy.FacetOverlap = newList;
+            if (FacetOverlap != null)
+                copy.FacetOverlap = new List<int>(FacetOverlap);
         }
 
         #endregion Methods
