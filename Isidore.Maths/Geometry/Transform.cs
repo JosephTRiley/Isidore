@@ -206,10 +206,10 @@ namespace Isidore.Maths
         /// <returns> Reference position point </returns>
         public Point GetReferencePoint()
         {
-            int len = this.M.GetLength(0); // size of matrix
+            int len = this.M.GetLength(0) - 1; // size less the weight row
             Point refPt = new Point(len);
             for(int idx = 0; idx < len; idx++)
-                refPt.Comp[idx] = this.M[idx, len-1];
+                refPt.Comp[idx] = this.M[idx, len];
             return refPt;
         }
 
