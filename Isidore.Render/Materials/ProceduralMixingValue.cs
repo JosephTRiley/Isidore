@@ -283,7 +283,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected ProceduralValue CloneImp()
+        protected override Material CloneImp()
         {
             // Shallow copies from base
             ProceduralMixingValue newCopy = (ProceduralMixingValue)base.CloneImp();
