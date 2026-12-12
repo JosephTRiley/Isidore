@@ -462,7 +462,7 @@ namespace Isidore_Tests
             for (int idx = 0; idx < len; idx++)
             {
                 freq[idx] = Math.Pow(2, idx);
-                power[idx] = Math.Pow(2, -idx / 3);
+                power[idx] = Math.Pow(2, -idx / 3.0);
             }
             for (int idx = len; idx < totLen; idx++)
             {
