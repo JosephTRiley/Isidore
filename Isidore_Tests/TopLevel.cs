@@ -52,6 +52,12 @@ namespace Isidore_Tests
             Console.WriteLine(passStr);
 
             //Aids.WaitForKey("\n" + passStr + "\nPress any key to exit");
+
+            // MATLAB started as an automation server exits when its last client
+            // reference is released. Each test drops its own reference when it
+            // returns, and an optimized build lets the collector free this one
+            // early, so hold it until the suite ends.
+            GC.KeepAlive(matlab);
         }
     }
 
