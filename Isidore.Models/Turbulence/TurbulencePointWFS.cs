@@ -151,13 +151,14 @@ namespace Isidore.Models
                 double L = -speed * TimeStep; // Distance traveled 
                 double dX = L * Math.Cos(Dir); // X position
                 double dY = L * Math.Sin(Dir); // Y position
-                Point dPos = new Point(dX, dY, 0); // Point in sensor space
+                Vector dPos = new Vector(dX, dY, 0); // Step in sensor space
 
-                // Transforms the offset point to local turbulence space
+                // Transforms the step to local turbulence space (as a
+                // displacement, so any translation is not added each step)
                 dPos.Transform(noiseTransform);
 
                 // Adds this delta to the last position in the random walk
-                Point walkPt = noisePosition.Values.Last() + dPos;
+                Point walkPt = noisePosition.Values.Last() + (Point)dPos;
 
                 // Adds the position to the key-frame
                 noisePosition.AddKeys(walkPt, LastTime + TimeStep);
