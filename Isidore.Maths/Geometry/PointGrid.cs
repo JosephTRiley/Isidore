@@ -372,8 +372,9 @@ namespace Isidore.Maths
             for (int idx = 1; idx < shift.Length; idx++)
                 shift[idx] = shift[idx - 1] * this.resolution[idx - 1];
 
-            // Reset all points
-            //this.ResetSurfacePts();
+            // Reset all points (border points start as surface points,
+            // which the neighbour search below relies on)
+            this.ResetSurfacePts();
 
             // Cycles through each point
             for (int idx = 0; idx < Points.Count; idx++)
