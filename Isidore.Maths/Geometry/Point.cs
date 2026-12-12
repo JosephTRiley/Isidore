@@ -50,7 +50,8 @@ namespace Isidore.Maths
         /// Copy Constructor
         /// </summary>
         /// <param name="pt0"> Point to copy </param>
-        public Point(Point pt0) : this(pt0.Comp) { w = pt0.w; }
+        public Point(Point pt0) : this((double[])pt0.Comp.Clone())
+        { w = pt0.w; }
 
         /// <summary>
         /// Constructor for a point located at the origin of N dimensional 

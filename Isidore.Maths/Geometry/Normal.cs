@@ -28,7 +28,7 @@
         /// Copy constructor
         /// </summary>
         /// <param name="n0"> Normal to copy </param>
-        public Normal(Normal n0) : this(n0.Comp) { }
+        public Normal(Normal n0) : this((double[])n0.Comp.Clone()) { }
 
         /// <summary>
         /// Casts a vector into a normal

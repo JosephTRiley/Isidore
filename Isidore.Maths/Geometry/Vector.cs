@@ -32,7 +32,7 @@ namespace Isidore.Maths
         /// Copy constructor
         /// </summary>
         /// <param name="v0"> Vector to copy </param>
-        public Vector(Vector v0) : this(v0.Comp) { }
+        public Vector(Vector v0) : this((double[])v0.Comp.Clone()) { }
 
         /// <summary>
         /// Casts a point into a vector
