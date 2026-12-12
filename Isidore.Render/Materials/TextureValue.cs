@@ -90,9 +90,10 @@
             // the intersect point to the local frame of reference.
             if(anchorTextureToBody)
             {
+                // (World to local is the inverse of Local2World)
                 Maths.Transform trans = iData.Local2World;
                 // Overwrites the reference with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
             }
 
             // Texture coordinate.  Either uses the ray's intersection point

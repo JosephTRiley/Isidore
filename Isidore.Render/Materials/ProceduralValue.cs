@@ -257,11 +257,11 @@ namespace Isidore.Render
             if (anchorTextureToBody)
             {
                 // Overwrites the reference point with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
 
                 // Updates the vectors in noise space
-                intShift.Transform(trans, false);
-                intVel.Transform(trans, false);
+                intShift.Transform(trans, true);
+                intVel.Transform(trans, true);
             }
 
             // Noise coordinate
@@ -298,13 +298,13 @@ namespace Isidore.Render
             if (anchorTextureToBody)
             {
                 // Overwrites the reference point with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
 
                 // Updates the vectors in noise space
-                shift0 = shift0.CopyTransform(trans, false);
-                shift1 = shift1.CopyTransform(trans, false);
-                vel0 = vel0.CopyTransform(trans, false);
-                vel1 = vel1.CopyTransform(trans, false);
+                shift0 = shift0.CopyTransform(trans, true);
+                shift1 = shift1.CopyTransform(trans, true);
+                vel0 = vel0.CopyTransform(trans, true);
+                vel1 = vel1.CopyTransform(trans, true);
             }
 
             // Noise coordinate
@@ -347,11 +347,11 @@ namespace Isidore.Render
             {
                 Transform trans = ray.IntersectData.Local2World;
                 // Overwrites the reference point with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
 
                 // Updates the vectors in noise space
-                intShift = intShift.CopyTransform(trans, false);
-                intVel = intVel.CopyTransform(trans, false);
+                intShift = intShift.CopyTransform(trans, true);
+                intVel = intVel.CopyTransform(trans, true);
             }
 
             // Noise coordinate
