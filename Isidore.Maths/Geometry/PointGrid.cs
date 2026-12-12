@@ -521,8 +521,10 @@ namespace Isidore.Maths
         /// <returns> Grid point copy </returns>
         new public GridPoint Clone()
         {
-            return new GridPoint((double[])Comp.Clone(), 
+            GridPoint newPt = new GridPoint((double[])Comp.Clone(), 
                 (int[])Index.Clone(), Above, Value);
+            newPt.OnSurface = OnSurface;
+            return newPt;
         }
 
         /// <summary>
