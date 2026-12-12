@@ -1,4 +1,6 @@
-﻿namespace Isidore.Load
+﻿using System.Globalization;
+
+namespace Isidore.Load
 {
     /// <summary>
     /// Provides information on a file format
@@ -192,7 +194,8 @@
                     // Regular System parse
                     try
                     {
-                        val = double.Parse(str);
+                        val = double.Parse(str, NumberStyles.Float,
+                            CultureInfo.InvariantCulture);
                     }
                     // Some NAS formats will write small exponentials 
                     // without the "E" text, this inserts it
@@ -200,7 +203,8 @@
                     {
                         int ind = str.LastIndexOf("-");
                         string newStr = str.Insert(ind, "E");
-                        val = double.Parse(newStr);
+                        val = double.Parse(newStr, NumberStyles.Float,
+                            CultureInfo.InvariantCulture);
                     }
                     return val;
                 }
