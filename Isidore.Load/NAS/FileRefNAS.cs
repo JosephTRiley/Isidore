@@ -76,10 +76,12 @@ namespace Isidore.Load
                 /// <returns> Data identification enumeration </returns>
                 public static fType WhichFormat(string data)
                 {
+                    // Free field: a comma within the first ten columns
+                    int comma = data.IndexOf(',');
+                    if (comma >= 0 && comma < 10) return fType.Free;
                     // grabs the mnemonic data from columns 0-7
-                    string mnen = data.Substring(0, 8).TrimEnd(' ');
-                    if (mnen.EndsWith(",")) return fType.Free;
-                    else if (mnen.EndsWith("*")) return fType.HighPrec;
+                    string mnen = data.PadRight(8).Substring(0, 8).TrimEnd(' ');
+                    if (mnen.EndsWith("*")) return fType.HighPrec;
                     else return fType.Fixed;
                 }
 
