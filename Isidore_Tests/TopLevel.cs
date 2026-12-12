@@ -69,6 +69,98 @@ namespace Isidore_Tests
             return true;
         }
 
+        /// <summary>
+        /// Runs MATLAB commands one statement at a time, letting MATLAB
+        /// finish drawing after each one. Chaining graphics commands in a
+        /// single Execute call corrupts MATLAB's graphics state on newer
+        /// releases (R2026b fails with "update traversal" errors and can
+        /// crash). Separate statements and drawnow work on every release.
+        /// </summary>
+        /// <param name="matlab"> MatLab COM instance </param>
+        /// <param name="commands"> One or more MATLAB statements </param>
+        /// <returns> Combined command output </returns>
+        public static string MatlabRun(MLApp.MLApp matlab, string commands)
+        {
+            var output = new System.Text.StringBuilder();
+            foreach (string statement in SplitStatements(commands))
+            {
+                string result = matlab.Execute(statement);
+                // A statement rejected while a redraw is still in progress
+                // succeeds once MATLAB has finished drawing.
+                for (int retry = 0; retry < 2 && IsUpdateConflict(result); retry++)
+                {
+                    matlab.Execute("drawnow;");
+                    result = matlab.Execute(statement);
+                }
+                output.Append(result);
+                matlab.Execute("drawnow;");
+            }
+            return output.ToString();
+        }
+
+        private static bool IsUpdateConflict(string result)
+        {
+            return result != null && result.TrimStart().StartsWith("???") &&
+                result.IndexOf("update traversal", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>
+        /// Splits MATLAB code into statements at top-level semicolons and
+        /// commas, keeping each terminator. Separators inside strings,
+        /// brackets, braces and parentheses are left alone.
+        /// </summary>
+        public static List<string> SplitStatements(string commands)
+        {
+            var statements = new List<string>();
+            int depth = 0, start = 0;
+            bool inString = false;
+            char quote = '\0';
+            for (int i = 0; i < commands.Length; i++)
+            {
+                char c = commands[i];
+                if (inString)
+                {
+                    if (c == quote)
+                    {
+                        if (i + 1 < commands.Length && commands[i + 1] == quote) i++; // escaped quote
+                        else inString = false;
+                    }
+                    continue;
+                }
+                if (c == '"' || (c == '\'' && !IsTranspose(commands, i)))
+                {
+                    inString = true;
+                    quote = c;
+                }
+                else if (c == '(' || c == '[' || c == '{') depth++;
+                else if (c == ')' || c == ']' || c == '}') depth--;
+                else if ((c == ';' || c == ',') && depth == 0)
+                {
+                    AddStatement(statements, commands.Substring(start, i - start + 1));
+                    start = i + 1;
+                }
+            }
+            AddStatement(statements, commands.Substring(start));
+            return statements;
+        }
+
+        // A quote directly after a name, number, closing bracket, dot or
+        // another transpose is MATLAB's transpose operator, not a string.
+        private static bool IsTranspose(string text, int index)
+        {
+            if (index == 0) return false;
+            char prev = text[index - 1];
+            return char.IsLetterOrDigit(prev) || prev == '_' || prev == ')' ||
+                prev == ']' || prev == '}' || prev == '.' || prev == '\'';
+        }
+
+        private static void AddStatement(List<string> statements, string statement)
+        {
+            string trimmed = statement.Trim();
+            if (trimmed.Length > 0 && trimmed != ";" && trimmed != ",")
+                statements.Add(trimmed);
+        }
+
         public static double perErr(double val, double truth, double minVal = 0.000001)
         {
             if (truth == 0)
