@@ -387,13 +387,15 @@ namespace Isidore.Render
             Item baseCast = copy; // This is a shallow copy
             base.DeepCopyOverride(ref baseCast);
 
+            // (Array.Clone would share every ray and tree)
+
             //protected internal RenderRay[] raysLocal;
             if (raysLocal != null)
-                copy.raysLocal = (RenderRay[])raysLocal.Clone();
+                copy.raysLocal = raysLocal.Select(r => r.Clone()).ToArray();
 
             //protected internal RayTree[] rays;
             if (rays != null)
-                copy.rays = (RayTree[])rays.Clone();
+                copy.rays = rays.Select(t => t.Clone()).ToArray();
 
         }
 
