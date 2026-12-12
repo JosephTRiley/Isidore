@@ -447,7 +447,8 @@ namespace Isidore.Render
         /// <returns> Deep copy clone </returns>
         new public ProceduralPoint Clone()
         {
-            return new ProceduralPoint(Clone(), ProcNoiseParams);
+            return new ProceduralPoint(base.Clone(),
+                ProcNoiseParams?.Clone());
         }
 
         #endregion Methods
