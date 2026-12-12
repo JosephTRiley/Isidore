@@ -134,8 +134,15 @@ namespace Isidore.Render
             double R = 0.3 + 0.6 * bright;
             double B = 0.6 + 0.4 * bright;
 
-            System.Drawing.Color color = System.Drawing.Color.FromArgb((int)R, (int)G, (int)B);
+            // The spline gives 0-1 (G slightly above); Color takes 0-255
+            System.Drawing.Color color = System.Drawing.Color.FromArgb(
+                ToByte(R), ToByte(G), ToByte(B));
             return color;
+        }
+
+        private static int ToByte(double unit)
+        {
+            return (int)Math.Round(Math.Max(0.0, Math.Min(1.0, unit)) * 255.0);
         }
 
         /// <summary>
