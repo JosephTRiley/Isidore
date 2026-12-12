@@ -61,7 +61,7 @@ namespace Isidore.Render
         public void Reset()
         {
             // Removes all rays after the initial ray
-            rays.RemoveRange(1, rays.Count - 2);
+            rays.RemoveRange(1, rays.Count - 1);
         }
 
         /// <summary>
