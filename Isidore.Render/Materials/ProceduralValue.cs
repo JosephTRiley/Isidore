@@ -386,6 +386,8 @@ namespace Isidore.Render
             if (noise != null)
                 newCopy.noise = noise.Clone();
             newCopy.polynomial = polynomial.Clone();
+            // (The shallow copy shares the original's list)
+            newCopy.procPts = new List<ProceduralPoint>(procPts.Count);
             for (int idx = 0; idx < procPts.Count; idx++)
                 newCopy.procPts.Add(procPts[idx].Clone());
 
