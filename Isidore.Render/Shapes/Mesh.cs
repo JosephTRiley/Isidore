@@ -516,7 +516,7 @@ namespace Isidore.Render
         /// transform </param>
         public void LocalTransform(Transform trans, bool inverse = false)
         {
-            localVertices.Transform(trans);
+            localVertices.Transform(trans, inverse);
         }
 
         /// <summary>
