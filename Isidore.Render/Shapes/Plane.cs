@@ -23,6 +23,7 @@ namespace Isidore.Render
             set
             {
                 localPoint = value;
+                localD = Maths.Plane.findD(localNormal, localPoint);
                 AdvanceToTime(CurrentTime, true);
             }
         }
@@ -37,6 +38,7 @@ namespace Isidore.Render
             set
             {
                 localNormal = value;
+                localD = Maths.Plane.findD(localNormal, localPoint);
                 AdvanceToTime(CurrentTime, true);
             }
         }
