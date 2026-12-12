@@ -289,7 +289,8 @@ namespace Isidore.Render
             double t = intData.Item1;
 
             // Checks the distance, if longer or negative returns as a miss
-            if (double.IsNaN(t) || t < ray.MinimumTravel || 
+            if (double.IsNaN(t) || double.IsInfinity(t) ||
+                t < ray.MinimumTravel || 
                 t > ray.IntersectData.Travel) return false;
 
             // Corrects for back face angle of incidence 
