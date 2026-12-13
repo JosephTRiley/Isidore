@@ -21,7 +21,7 @@ printFig([figDir,'\GrayResImage'])
 
 %% Uses MatLab's image loader
 imgMat = imread('..\..\..\..\Isidore.Library\Resources\R.png');
-grayMat = sum(double(imgMat),3);
+grayMat = mean(double(imgMat),3);
 
 figure 
 imagesc(imgMat); axis image;
