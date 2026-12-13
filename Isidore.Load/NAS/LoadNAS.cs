@@ -62,10 +62,11 @@ namespace Isidore.Load
                 // Checks to see if type matches a geometry entry
                 FileRef.NAS.dataType dataType = new 
                     FileRef.NAS.dataType();
+                string entryName = EntryName(lines[idx]);
                 for (int eIdx = 1; eIdx < entryNames.Length; eIdx++ )
                 {
-                    // If text matches
-                    if (lines[idx].StartsWith(entryNames[eIdx])) 
+                    // If the name matches (GRIDB is not a GRID)
+                    if (entryName == entryNames[eIdx]) 
                     {
                         // Assigns dataType the value of the text, 
                         // this method maintains increments > 1
@@ -161,6 +162,22 @@ namespace Isidore.Load
             char first = lines[idx][0];
             return first == '+' || first == '*' || first == ',' ||
                 first == ' ' || first == '\t';
+        }
+
+        /// <summary>
+        /// The name of the entry on this line, without the "*" that
+        /// marks large field: the text before the comma in free 
+        /// field, otherwise the first 8 columns
+        /// </summary>
+        /// <param name="line"> NAS file line </param>
+        /// <returns> Entry name </returns>
+        private static string EntryName(String line)
+        {
+            string name = FileRef.NAS.Format.WhichFormat(line) == 
+                FileRef.NAS.Format.fType.Free ?
+                line.Substring(0, line.IndexOf(',')) :
+                line.PadRight(8).Substring(0, 8);
+            return name.Trim().TrimEnd('*');
         }
 
         /// <summary>
