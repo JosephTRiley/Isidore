@@ -331,6 +331,42 @@
         }
 
         /// <summary>
+        /// Applies the transformation to this normal.  A normal is
+        /// carried by the inverse transpose of the matrix, so it stays
+        /// perpendicular to the transformed surface under any scaling.
+        /// The normal keeps its length.
+        /// </summary>
+        /// <param name="trans"> Transform instance </param>
+        /// <param name="inverse"> Switch for using the inverse 
+        /// transform </param>
+        new public void Transform(Transform trans, bool inverse = false)
+        {
+            // The forward transform uses the transposed inverse matrix,
+            // and the inverse transform the transposed matrix
+            double[,] m = inverse ? trans.M : trans.iM;
+
+            double[] tvec = (double[])Comp.Clone();
+            int len = m.GetLength(0) - 1; // Matrix length minus weight
+            double oldLen2 = 0, newLen2 = 0;
+            for (int idx0 = 0; idx0 < len; idx0++)
+            {
+                Comp[idx0] = 0;
+                for (int idx1 = 0; idx1 < len; idx1++)
+                    Comp[idx0] += tvec[idx1] * m[idx1, idx0];
+                oldLen2 += tvec[idx0] * tvec[idx0];
+                newLen2 += Comp[idx0] * Comp[idx0];
+            }
+
+            // Restores the original length
+            if (newLen2 > 0)
+            {
+                double factor = System.Math.Sqrt(oldLen2 / newLen2);
+                for (int idx = 0; idx < len; idx++)
+                    Comp[idx] *= factor;
+            }
+        }
+
+        /// <summary>
         /// Applies the transformation matrix to a copy of this normal.
         /// The matrix is a member of Transform.
         /// </summary>
