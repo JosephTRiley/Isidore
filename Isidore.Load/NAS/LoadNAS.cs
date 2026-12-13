@@ -100,6 +100,8 @@ namespace Isidore.Load
                     nextList.RemoveAt(0);
                     fieldsList.AddRange(nextList);
                     fields = fieldsList.ToArray();
+                    // The merged line may be continued in turn
+                    last = fields.Length - 1;
                 }
 
                 // Grid point extraction
