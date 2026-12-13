@@ -175,7 +175,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "y", y);
             MatLab.Put(matlab, "pos0", proj.Pos0);
             MatLab.Put(matlab, "pos1", proj.Pos1);
-            MatLab.Put(matlab, "renderTime", watch.Elapsed.Milliseconds);
+            MatLab.Put(matlab, "renderTime", watch.ElapsedMilliseconds);
             resStr = matlab.Execute("MatTraceTransCheck");
 
             return true;
