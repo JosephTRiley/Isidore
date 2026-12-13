@@ -82,10 +82,13 @@ namespace Isidore.Load
                 String[] fields = 
                     FileRef.NAS.Format.Separate(lines[idx]);
 
-                // Checks for line continuations
+                // Checks for line continuations: a trailing "+" or "*"
+                // field is a marker only when a continuation line 
+                // follows; otherwise it is data such as "+3.5"
                 int last = fields.Length-1;
-                while(fields[last].StartsWith("+") || 
-                    fields[last].StartsWith("*"))
+                while((fields[last].StartsWith("+") || 
+                    fields[last].StartsWith("*")) &&
+                    IsContinuationLine(lines, idx + 1))
                 {
                     idx++; // Increments to next line
                     String[] nextFields = 
@@ -132,6 +135,23 @@ namespace Isidore.Load
             GeomModel.Node.ModelList = modelList.ToArray();
 
             return GeomModel;
+        }
+
+        /// <summary>
+        /// Whether a line exists at this index and continues the
+        /// previous entry (it starts with a "+" or "*" marker, or with
+        /// a blank first field)
+        /// </summary>
+        /// <param name="lines"> NAS file lines </param>
+        /// <param name="idx"> Index of the line to check </param>
+        /// <returns> True when the line is a continuation </returns>
+        private static bool IsContinuationLine(String[] lines, int idx)
+        {
+            if (idx >= lines.Length || lines[idx].Length == 0)
+                return false;
+            char first = lines[idx][0];
+            return first == '+' || first == '*' || first == ',' ||
+                first == ' ' || first == '\t';
         }
 
 
