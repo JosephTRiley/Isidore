@@ -152,7 +152,7 @@ namespace Isidore_Tests
             fBmNoise NoiseSpeed3 = new fBmNoise(noiseFuncSpeed, minFreq, maxFreq,
                 H_Speed, lacunarity, shift, std_Speed3, mean_Speed3);
             // Sets distribution to log-normal
-            NoiseSpeed2.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
+            NoiseSpeed3.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
 
             // Turbulence point parameters
             Point pos3 = new Point(0,
@@ -182,7 +182,7 @@ namespace Isidore_Tests
             fBmNoise NoiseSpeed4 = new fBmNoise(noiseFuncSpeed, minFreq, maxFreq,
                 H_Speed, lacunarity, shift, std_Speed4, mean_Speed4);
             // Sets distribution to log-normal
-            NoiseSpeed2.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
+            NoiseSpeed4.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
 
             // Turbulence point parameters
             Point pos4 = new Point(len0 * separation[0], 0,
