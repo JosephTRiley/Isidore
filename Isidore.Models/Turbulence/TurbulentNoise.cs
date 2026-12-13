@@ -30,7 +30,9 @@ namespace Isidore.Models
         /// <summary>
         /// Constructor for a fractional Brownian motion realization
         /// </summary>
-        /// <param name="noiseFunc"> The noise function to access </param>
+        /// <param name="noiseFunc"> The noise function to access (If it
+        /// isn't standard normal, a standard normal copy is used, so the
+        /// function given is left unchanged) </param>
         /// <param name="minFreq"> Minimum frequency used in noise 
         /// creation </param>
         /// <param name="maxFreq"> Maximum frequency used in noise 
@@ -54,8 +56,15 @@ namespace Isidore.Models
             // Sets the noise model's distribution
             distFunc = DistFunc(noiseDist);
 
-            // Makes certain the standard normal flag is set
-            ((PerlinNoiseFunction)this.noiseFunc).StandardNormal = true;
+            // Makes certain the standard normal flag is set, on a copy, as
+            // the caller's function may be shared with other noise
+            PerlinNoiseFunction func = (PerlinNoiseFunction)this.noiseFunc;
+            if (!func.StandardNormal)
+            {
+                func = func.Clone();
+                func.StandardNormal = true;
+                this.noiseFunc = func;
+            }
         }
 
         #endregion Constructors
