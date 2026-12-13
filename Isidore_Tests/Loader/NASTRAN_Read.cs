@@ -9,24 +9,15 @@ namespace Isidore_Tests
 
         public static bool Run()
         {
-            // Checks from x32 or x64;
-            int check = IntPtr.Size;
-
-            // Relative path to dat file
-            String relPath = "\\..\\..\\";
-            if (check == 8) // in x64, there's an additional directory
-                relPath += "..\\";
-
-            // File Location
-            String path = Directory.GetCurrentDirectory();
-            String fileName = path + relPath + "Inputs\\NASTRAN Files\\Sphere-000.dat";
+            // File location, in the test project folder
+            String strAppDir = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
+            String fileName = Aids.ProjectDir(strAppDir) + "Inputs\\NASTRAN Files\\Sphere-000.dat";
 
             // Loads data
             Data.NAS geomData = Load.NAS(fileName);
 
             // MatLab Exchange
             MLApp.MLApp matlab = new MLApp.MLApp();
-            String strAppDir = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
             String res = Aids.MatlabRun(matlab, "clear;");
             res = Aids.MatlabRun(matlab, "cd('" + strAppDir + "');");
             matlab.PutWorkspaceData("gridID", "base", geomData.Grid.ID);
