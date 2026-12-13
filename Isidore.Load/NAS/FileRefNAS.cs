@@ -81,7 +81,10 @@ namespace Isidore.Load
                     if (comma >= 0 && comma < 10) return fType.Free;
                     // grabs the mnemonic data from columns 0-7
                     string mnen = data.PadRight(8).Substring(0, 8).TrimEnd(' ');
-                    if (mnen.EndsWith("*")) return fType.HighPrec;
+                    // A large-field entry ends its name with "*", and
+                    // its continuation lines start with "*"
+                    if (mnen.EndsWith("*") || mnen.StartsWith("*"))
+                        return fType.HighPrec;
                     else return fType.Fixed;
                 }
 
