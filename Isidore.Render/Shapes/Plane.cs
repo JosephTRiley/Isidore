@@ -24,7 +24,8 @@ namespace Isidore.Render
             {
                 localPoint = value;
                 localD = Maths.Plane.findD(localNormal, localPoint);
-                AdvanceToTime(CurrentTime, true);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
         private Point localPoint;
@@ -39,7 +40,8 @@ namespace Isidore.Render
             {
                 localNormal = value;
                 localD = Maths.Plane.findD(localNormal, localPoint);
-                AdvanceToTime(CurrentTime, true);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
         private Normal localNormal;
@@ -61,7 +63,8 @@ namespace Isidore.Render
             set
             {
                 localUp = localNormal.Orthogonal(value);
-                AdvanceToTime(CurrentTime, true);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
         private Vector localUp;

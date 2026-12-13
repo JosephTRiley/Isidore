@@ -36,7 +36,9 @@ namespace Isidore.Render
             {
                 lowerCorner = value.Clone(); // Deep copy
                 // Could have done this manually, but this looks nice
-                AdvanceToTime(CurrentTime, true);
+                // (Only once this instance has been advanced)
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
