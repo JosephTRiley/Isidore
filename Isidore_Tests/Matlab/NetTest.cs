@@ -50,7 +50,7 @@ namespace Isidore_Tests
                 {
                     // Saves to vector
                     aVec[idx0, idx1] = new Vector(iarArr[idx1, 0],
-                        iarArr[idx0, 1], iarArr[idx0, 2]);
+                        iarArr[idx1, 1], iarArr[idx1, 2]);
                     // Saves to array
                     for (int idx2 = 0; idx2 < 3; idx2++)
                         arArr[idx0, idx1, idx2] = iarArr[idx1, idx2];
@@ -87,8 +87,8 @@ namespace Isidore_Tests
             // Outputs data
             matlab.PutWorkspaceData("rArr", "base", rArr);
             matlab.PutWorkspaceData("reArr", "base", reArr);
-            matlab.PutWorkspaceData("arArr", "base", rArr);
-            matlab.PutWorkspaceData("areArr", "base", reArr);
+            MatLab.Put(matlab, "arArr", arArr);
+            MatLab.Put(matlab, "areArr", areArr);
             matlab.PutWorkspaceData("sArr", "base", sArr);
             matlab.PutWorkspaceData("seArr", "base", seArr);
             resStr = matlab.Execute("NetCheck");
