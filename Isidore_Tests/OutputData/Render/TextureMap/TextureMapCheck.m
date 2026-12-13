@@ -20,16 +20,16 @@ title('Grayscale Resolution Image')
 printFig([figDir,'\GrayResImage'])
 
 %% Uses MatLab's image loader
-imgMat = imread('..\..\..\..\Isidore_Models\Resources\R.png');
+imgMat = imread('..\..\..\..\Isidore.Library\Resources\R.png');
 grayMat = sum(double(imgMat),3);
 
 figure 
 imagesc(imgMat); axis image;
-title('Grayscale MatLab Image')
-printFig([figDir,'\GrayMatImage'])
+title('MatLab Image')
+printFig([figDir,'\MatImage'])
 
 figure 
-imagesc(grayRes); axis image;
+imagesc(grayMat); axis image;
 title('Grayscale MatLab Image')
 printFig([figDir,'\GrayMatImage'])
 
