@@ -186,6 +186,11 @@ namespace Isidore.Render
                 intersectID = new int[] { intersectIDIn };
             }
 
+            // Another body may already be hit nearer (the bounding box
+            // check passes for any ray starting inside the grid)
+            if (travel > ray.IntersectData.Travel)
+                return false;
+
             // Checks to see if there's volumetric data on the ray
             VolumeSpecificData vDataRay = ray.IntersectData.BodySpecificData as
                 VolumeSpecificData;
