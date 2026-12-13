@@ -218,10 +218,16 @@ namespace Isidore.Render
                         // Finds the intersect normal in lengths of radius
                         Vector Norm = (Vector)(intRay.Item3[idx] - sphere.Center);
                         Norm /= Radius;
-                        // V akin to latitude
-                        double v = Math.Acos(-Norm.Dot(Pole));
-                        // U analogous to longitude
-                        double u = (Math.Acos(Equator.Dot(Norm) / Math.Sin(v)) / (2.0 * Math.PI));
+                        // V akin to latitude (Rounding can take a cosine
+                        // just past +/-1, so the cosines are clamped)
+                        double v = Math.Acos(Math.Max(-1.0, Math.Min(1.0,
+                            -Norm.Dot(Pole))));
+                        // U analogous to longitude, which a pole doesn't
+                        // have (sin(v) = 0), so a quarter turn is used there
+                        double sinV = Math.Sin(v);
+                        double cosU = (sinV == 0) ? 0 : Equator.Dot(Norm) / sinV;
+                        double u = (Math.Acos(Math.Max(-1.0, Math.Min(1.0,
+                            cosU))) / (2.0 * Math.PI));
                         v /= Math.PI;
                         // Flip if the dot product of the intersect normal with the cross product of the pole and equator < 0
                         if (Pole.Cross(Equator).Dot(Norm) <= 0)
