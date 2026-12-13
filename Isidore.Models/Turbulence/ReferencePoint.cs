@@ -79,7 +79,7 @@ namespace Isidore.Models
         /// <param name="referencePoints"> Points referenced by this 
         /// point </param>
         public ReferencePoint(Point pt0,
-            List<Point> referencePoints = null) : base(pt0.Comp)
+            List<Point> referencePoints = null) : base(pt0)
         {
             ReferencePoints = referencePoints ?? new List<Point>();
         }
