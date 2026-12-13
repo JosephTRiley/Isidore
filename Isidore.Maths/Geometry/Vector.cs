@@ -695,7 +695,12 @@ namespace Isidore.Maths
         /// <returns> Object's hash code </returns>
         public override int GetHashCode()
         {
-            return base.GetHashCode();
+            // Equal vectors must have equal hash codes, so the
+            // components are hashed (-0 as 0, since the two are equal)
+            int hash = Comp.Length;
+            foreach (double comp in Comp)
+                hash = unchecked(hash * 31 + (comp == 0 ? 0.0 : comp).GetHashCode());
+            return hash;
         }
 
         /// <summary>
