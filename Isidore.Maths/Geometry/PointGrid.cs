@@ -504,10 +504,10 @@ namespace Isidore.Maths
             // Additional fields
             this.above = above; // Above marker
             Value = value; // point values
-            index = indx ?? new int[pos.Length];
+            index = indx ?? new int[Comp.Length];
 
             // Checks that all inputs agree
-            if (pos.Length != index.Length)
+            if (Comp.Length != index.Length)
                 throw new System.ArgumentException(
                     "All inputs must have the same number of values.", 
                     "GridPoint");
