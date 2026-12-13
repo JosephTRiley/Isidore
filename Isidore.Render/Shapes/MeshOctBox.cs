@@ -103,7 +103,7 @@ namespace Isidore.Render
         /// <summary>
         /// Creates a tree of subspace for this octree instance
         /// </summary>
-        new public void Subdivide()
+        public override void Subdivide()
         {
             OctBox[] cBox = Subdivide(this);
             childBoxes = new MeshOctBox[cBox.Length];
