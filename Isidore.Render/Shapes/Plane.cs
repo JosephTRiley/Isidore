@@ -31,7 +31,8 @@ namespace Isidore.Render
         private Point localPoint;
 
         /// <summary>
-        /// Plane normal (A,B, and C in Ax+By+Cz+D=0) in local space
+        /// Plane normal (A,B, and C in Ax+By+Cz+D=0) in local space.
+        /// When set, the up vector is made orthogonal to it again.
         /// </summary>
         public Normal LocalNormal
         {
@@ -40,6 +41,7 @@ namespace Isidore.Render
             {
                 localNormal = value;
                 localD = Maths.Plane.findD(localNormal, localPoint);
+                localUp = PerpendicularUp(localNormal, localUp);
                 if (!double.IsNaN(CurrentTime))
                     AdvanceToTime(CurrentTime, true);
             }
@@ -55,14 +57,16 @@ namespace Isidore.Render
         /// <summary>
         /// Up vector of the plane in local space used to texture mapping.
         /// When set, the input is treated as an approximation and an
-        /// orthogonal vector is calculated.
+        /// orthogonal vector is calculated. (If the input is parallel to
+        /// the normal, +y is used instead, or +z if the normal is
+        /// along y.)
         /// </summary>
         public Vector LocalUp
         {
             get { return localUp; }
             set
             {
-                localUp = localNormal.Orthogonal(value);
+                localUp = PerpendicularUp(localNormal, value);
                 if (!double.IsNaN(CurrentTime))
                     AdvanceToTime(CurrentTime, true);
             }
@@ -203,7 +207,7 @@ namespace Isidore.Render
             // Texturing info
             Vector thisUp = UpDirection ?? new Vector(0, 1, 0);
             // This makes sure the up direction is orthogonal to the normal
-            localUp = localNormal.Orthogonal(thisUp);
+            localUp = PerpendicularUp(localNormal, thisUp);
             this.KeyUlength = KeyUlength ?? new KeyFrame<double>(1.0, 0);
             this.KeyVlength = KeyVlength ?? new KeyFrame<double>(1.0, 0);
 
@@ -273,6 +277,25 @@ namespace Isidore.Render
             // U,V Determinants
             denU = Det(AD.Comp, ABpDC.Comp);
             denV = Det(AB.Comp, ADpBC.Comp);
+        }
+
+        /// <summary>
+        /// Returns the unit up direction orthogonal to the normal that is
+        /// closest to the given one. If the given one is parallel to the
+        /// normal, which leaves no closest one, +y is used instead, or +z
+        /// if the normal is along y.
+        /// </summary>
+        /// <param name="normal"> Plane normal </param>
+        /// <param name="up"> Approximate up direction </param>
+        /// <returns> Up direction orthogonal to the normal </returns>
+        private static Vector PerpendicularUp(Normal normal, Vector up)
+        {
+            Vector[] hints = { up, new Vector(0, 1, 0), new Vector(0, 0, 1) };
+            foreach (Vector hint in hints)
+                if ((object)hint != null && hint.Cross(normal).Mag() >
+                    1e-9 * hint.Mag() * normal.Mag())
+                    return normal.Orthogonal(hint);
+            return normal.Orthogonal(hints[2]);
         }
 
         /// <summary>
