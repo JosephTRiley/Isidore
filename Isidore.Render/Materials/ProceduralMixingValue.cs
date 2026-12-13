@@ -289,6 +289,12 @@ namespace Isidore.Render
             ProceduralMixingValue newCopy = (ProceduralMixingValue)base.CloneImp();
 
             // Deep-copies all data this is referenced by default
+            if (perturbNoise != null)
+                newCopy.perturbNoise = perturbNoise.Clone();
+            if (perturbVel != null)
+                newCopy.perturbVel = perturbVel.Clone();
+            if (perturbPoly != null)
+                newCopy.perturbPoly = perturbPoly.Clone();
 
             return newCopy;
         }
