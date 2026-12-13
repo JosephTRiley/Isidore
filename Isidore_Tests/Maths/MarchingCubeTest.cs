@@ -29,7 +29,7 @@ namespace Isidore_Tests
             // MatLab processing
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + "OutputData\\Maths\\MarchingCubes";
+            String matStr = Aids.ProjectDir(fname) + "OutputData\\Maths\\MarchingCubes";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
             String resStr = matlab.Execute("cd('" + matStr + "');");

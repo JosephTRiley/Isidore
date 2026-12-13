@@ -180,7 +180,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + 
+            String matStr = Aids.ProjectDir(fname) + 
                 "OutputData\\Render\\ShapeTrace";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();

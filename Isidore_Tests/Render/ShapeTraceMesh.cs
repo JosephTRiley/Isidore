@@ -52,7 +52,7 @@ namespace Isidore_Tests
             //Mesh mesh = Isidore.Library.Models.R();
             //Mesh R = Isidore.Library.Models.R();
             //Polyshape mesh = new Polyshape(R);
-            string fileStr = dname.Remove(dname.IndexOf("bin")) + "Inputs\\Rhino3D Files\\R3D.obj";
+            string fileStr = Aids.ProjectDir(dname) + "Inputs\\Rhino3D Files\\R3D.obj";
             Polyshape mesh = OBJ.Load(fileStr);
             mesh.Shapes[0].ID = 4;
             // Shifts to be on axis
@@ -182,7 +182,7 @@ namespace Isidore_Tests
             // MatLab processing
             // Finds output directory location
             string fname = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            string matStr = fname.Remove(fname.IndexOf("bin")) + "OutputData\\Render\\MeshTrace";
+            string matStr = Aids.ProjectDir(fname) + "OutputData\\Render\\MeshTrace";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
             string resStr = matlab.Execute("cd('" + matStr + "');");
@@ -355,7 +355,7 @@ namespace Isidore_Tests
             ///////////////////////////////////////////
 
             // Loads the cube model with no texture (i.e. UV coordinates)
-            string fileStr1 = dname.Remove(dname.IndexOf("bin")) + "Inputs\\Rhino3D Files\\Cube_NoTexture.obj";
+            string fileStr1 = Aids.ProjectDir(dname) + "Inputs\\Rhino3D Files\\Cube_NoTexture.obj";
             mesh = OBJ.Load(fileStr1);
             mesh.Shapes[0].ID = 1;
 

@@ -167,6 +167,23 @@ namespace Isidore_Tests
                 statements.Add(trimmed);
         }
 
+        /// <summary>
+        /// Finds the test project folder (ending in a separator) from the
+        /// folder the test executable runs in. It cuts the path at the
+        /// last "bin" folder, so other folder names containing "bin"
+        /// do not matter.
+        /// </summary>
+        /// <param name="exeDir"> Folder of the test executable </param>
+        /// <returns> Test project folder </returns>
+        public static string ProjectDir(string exeDir)
+        {
+            int bin = (exeDir + "\\").LastIndexOf("\\bin\\",
+                StringComparison.OrdinalIgnoreCase);
+            if (bin < 0)
+                throw new ArgumentException("No bin folder in " + exeDir);
+            return exeDir.Substring(0, bin + 1);
+        }
+
         public static double perErr(double val, double truth, double minVal = 0.000001)
         {
             if (truth == 0)
