@@ -343,7 +343,8 @@ namespace Isidore.Render
             {
                 iD[idx] = new T[rays[idx].rays.Count];
                 for (int ridx = 0; ridx < rays[idx].rays.Count; ridx++)
-                    iD[idx][ridx] = iP[idx][ridx].GetData<T>(name);
+                    if (iP[idx][ridx] != null)
+                        iD[idx][ridx] = iP[idx][ridx].GetData<T>(name);
             }
             return iD;
         }
