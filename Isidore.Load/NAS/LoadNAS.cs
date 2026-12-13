@@ -84,10 +84,15 @@ namespace Isidore.Load
 
                 // Checks for line continuations: a trailing "+" or "*"
                 // field is a marker only when a continuation line 
-                // follows; otherwise it is data such as "+3.5"
+                // follows; otherwise it is data such as "+3.5". A
+                // blank last field (field 10, or 6 in large field) is
+                // continued by an unmarked line, such as one starting
+                // with a blank field
+                fields = PadFreeLine(fields, 0, lines, idx);
                 int last = fields.Length-1;
                 while((fields[last].StartsWith("+") || 
-                    fields[last].StartsWith("*")) &&
+                    fields[last].StartsWith("*") ||
+                    string.IsNullOrWhiteSpace(fields[last])) &&
                     IsContinuationLine(lines, idx + 1))
                 {
                     idx++; // Increments to next line
@@ -100,7 +105,9 @@ namespace Isidore.Load
                     nextList.RemoveAt(0);
                     fieldsList.AddRange(nextList);
                     fields = fieldsList.ToArray();
-                    // The merged line may be continued in turn
+                    // The merged line may be continued in turn (its
+                    // first field would sit just before index last)
+                    fields = PadFreeLine(fields, last - 1, lines, idx);
                     last = fields.Length - 1;
                 }
 
@@ -154,6 +161,41 @@ namespace Isidore.Load
             char first = lines[idx][0];
             return first == '+' || first == '*' || first == ',' ||
                 first == ' ' || first == '\t';
+        }
+
+        /// <summary>
+        /// A free-field line stands for a whole card of 10 fields (6
+        /// in large field). When it is continued but gives fewer
+        /// fields and does not end with a "+" or "*" marker, its
+        /// missing fields are blank, up to its continuation field.
+        /// </summary>
+        /// <param name="fields"> Entry fields, ending with this 
+        /// line's fields </param>
+        /// <param name="lineStart"> Index in fields of this line's
+        /// first field (its name or continuation marker) </param>
+        /// <param name="lines"> NAS file lines </param>
+        /// <param name="idx"> Index of this line </param>
+        /// <returns> The fields, padded when needed </returns>
+        private static String[] PadFreeLine(String[] fields, 
+            int lineStart, String[] lines, int idx)
+        {
+            if (FileRef.NAS.Format.WhichFormat(lines[idx]) != 
+                FileRef.NAS.Format.fType.Free ||
+                !IsContinuationLine(lines, idx + 1))
+                return fields;
+            string lastField = fields[fields.Length - 1];
+            if (lastField.StartsWith("+") || lastField.StartsWith("*"))
+                return fields;
+            string name = lines[idx].Substring(0, 
+                lines[idx].IndexOf(',')).Trim();
+            int cardLength = (name.EndsWith("*") || 
+                name.StartsWith("*")) ? 6 : 10;
+            if (fields.Length >= lineStart + cardLength)
+                return fields;
+            String[] padded = new String[lineStart + cardLength];
+            for (int fIdx = 0; fIdx < padded.Length; fIdx++)
+                padded[fIdx] = fIdx < fields.Length ? fields[fIdx] : "";
+            return padded;
         }
 
 
