@@ -485,9 +485,11 @@
             if (obj == null)
                 return false;
 
-            // If obj can't be cast to a vector, returns false
-            Normal n = obj as Normal;
-            if (n == null)
+            // Compares with any vector, as Vector.Equals does, so a
+            // normal and a vector with the same components are equal
+            // whichever way they are compared
+            Vector n = obj as Vector;
+            if ((object)n == null)
                 return false;
 
             // If the point components are a different size, returns false
