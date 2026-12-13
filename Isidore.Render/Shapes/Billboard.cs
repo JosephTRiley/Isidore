@@ -260,8 +260,10 @@ namespace Isidore.Render
                 double t = AP.Dot(globalSurfaceNormal)/cosIncAng;
 
                 // If farther than current hit, too close, or in negative space,
-                // returns hit=false
-                if (t > ray.IntersectData.Travel || t < ray.MinimumTravel) return false;
+                // returns hit=false. A ray parallel to the plane never
+                // reaches it (t is infinite, or NaN in the plane)
+                if (double.IsNaN(t) || double.IsInfinity(t) ||
+                    t > ray.IntersectData.Travel || t < ray.MinimumTravel) return false;
 
                 // Finds closest planar axis (A 2D vector)
                 Vector M = (Vector)ray.Origin + ray.Dir * t;
