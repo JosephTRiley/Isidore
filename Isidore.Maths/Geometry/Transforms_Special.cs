@@ -69,8 +69,9 @@ namespace Isidore.Maths
             // Watts & Watts, Adv. Animation & Rendering Tech., pg. 7-9
             // Initialize columns
             double[,] dm = new double[4, 4];
-            dir.Normalize();
-            up.Normalize();
+            // Unit copies, so the caller's vectors are unchanged
+            dir = dir.CopyNormalize();
+            up = up.CopyNormalize();
             Vector left = up.Cross(dir);
             left.Normalize();
             Vector newUp = dir.Cross(left);
@@ -125,8 +126,9 @@ namespace Isidore.Maths
             // coordinate space similar to that in CAD
 
             // Finds the third axis and refines the second
-            axis0.Normalize();
-            axis1.Normalize();
+            // Unit copies, so the caller's vectors are unchanged
+            axis0 = axis0.CopyNormalize();
+            axis1 = axis1.CopyNormalize();
             Vector axis2 = axis0.Cross(axis1);
             axis2.Normalize();
             Vector newAxis1 = axis2.Cross(axis0);
@@ -164,8 +166,9 @@ namespace Isidore.Maths
         {
             // Initialize columns
             double[,] dm = new double[4, 4];
-            dir.Normalize();
-            up.Normalize();
+            // Unit copies, so the caller's vectors are unchanged
+            dir = dir.CopyNormalize();
+            up = up.CopyNormalize();
             Vector left = up.Cross(dir);
             left.Normalize();
             Vector newUp = dir.Cross(left);
