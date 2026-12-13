@@ -26,13 +26,15 @@ namespace Isidore.Render
         protected Point center;
 
         /// <summary>
-        /// Sphere's center of radius at this time.
+        /// Sphere's center of radius at this time (The local center
+        /// until the first advance).
         /// If set, the point is cloned
         /// </summary>
         public Point Center
         {
-            // Returns the current
-            get { return sphere.Center; }
+            // Returns the current (or, before the first advance, a copy
+            // of the local one)
+            get { return (sphere == null) ? center.Clone() : sphere.Center; }
             // Updates the center and sphere  fields
             set
             {
