@@ -232,11 +232,13 @@ namespace Isidore.Models
                 turbDist[idx] = pos.Distance(tpt);
 
                 // Point overlap handler
-                // Record index and break loop
+                // Records the first coincident point (the only 
+                // contributor), and keeps measuring the other distances
                 if (turbDist[idx] == 0)
                 {
-                    zeroDist = idx;
-                    break;
+                    if (zeroDist < 0)
+                        zeroDist = idx;
+                    continue;
                 }
 
                 // Inverse distance (used for influence)
