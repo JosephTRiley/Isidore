@@ -119,11 +119,17 @@ namespace Isidore.Render
         /// </summary>
         public double Ulength
         {
-            get { return KeyUlength.CurrentValue; }
-            set // Not sure if this makes sense
+            // (The first key's value until the first advance)
+            get { return double.IsNaN(KeyUlength.CurrentTime) ? KeyUlength.Values[0] : KeyUlength.CurrentValue; }
+            set
             {
-                double factor = value / KeyUlength.CurrentValue;
-                KeyUlength.Scale(factor);
+                double previous = Ulength;
+                if (previous == 0)
+                    KeyUlength.Offset(value);
+                else
+                    KeyUlength.Scale(value / previous);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
@@ -140,11 +146,17 @@ namespace Isidore.Render
         /// </summary>
         public double Vlength
         {
-            get { return KeyVlength.CurrentValue; }
-            set // Not sure if this makes sense
+            // (The first key's value until the first advance)
+            get { return double.IsNaN(KeyVlength.CurrentTime) ? KeyVlength.Values[0] : KeyVlength.CurrentValue; }
+            set
             {
-                double factor = value / KeyVlength.CurrentValue;
-                KeyVlength.Scale(factor);
+                double previous = Vlength;
+                if (previous == 0)
+                    KeyVlength.Offset(value);
+                else
+                    KeyVlength.Scale(value / previous);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 

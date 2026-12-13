@@ -91,11 +91,17 @@ namespace Isidore.Render
         /// </summary>
         public double Width
         {
-            get { return KeyWidths.CurrentValue; }
-            set // Not sure if this makes sense
+            // (The first key's value until the first advance)
+            get { return double.IsNaN(KeyWidths.CurrentTime) ? KeyWidths.Values[0] : KeyWidths.CurrentValue; }
+            set
             {
-                double factor = value / KeyWidths.CurrentValue;
-                KeyWidths.Scale(factor);
+                double previous = Width;
+                if (previous == 0)
+                    KeyWidths.Offset(value);
+                else
+                    KeyWidths.Scale(value / previous);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
@@ -112,11 +118,17 @@ namespace Isidore.Render
         /// </summary>
         public double Height
         {
-            get { return KeyHeights.CurrentValue; }
-            set // Not sure if this makes sense
+            // (The first key's value until the first advance)
+            get { return double.IsNaN(KeyHeights.CurrentTime) ? KeyHeights.Values[0] : KeyHeights.CurrentValue; }
+            set
             {
-                double factor = value / KeyHeights.CurrentValue;
-                KeyHeights.Scale(factor);
+                double previous = Height;
+                if (previous == 0)
+                    KeyHeights.Offset(value);
+                else
+                    KeyHeights.Scale(value / previous);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
