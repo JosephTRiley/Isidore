@@ -150,7 +150,7 @@ namespace Isidore_Tests
                     z[idx0, idx1, 0] = thisRay1.Origin.Comp[2];
                     x[idx0, idx1, 1] = thisRay2.Origin.Comp[0];
                     y[idx0, idx1, 1] = thisRay2.Origin.Comp[1];
-                    z[idx0, idx1, 0] = thisRay1.Origin.Comp[2];
+                    z[idx0, idx1, 1] = thisRay2.Origin.Comp[2];
 
                     // Checks to see if the ray has hit
                     if (thisRay1.IntersectData.Hit)
@@ -430,7 +430,7 @@ namespace Isidore_Tests
                     z[idx0, idx1, 0] = thisRay1.Origin.Comp[2];
                     x[idx0, idx1, 1] = thisRay2.Origin.Comp[0];
                     y[idx0, idx1, 1] = thisRay2.Origin.Comp[1];
-                    z[idx0, idx1, 0] = thisRay1.Origin.Comp[2];
+                    z[idx0, idx1, 1] = thisRay2.Origin.Comp[2];
 
                     // Checks to see if the ray has hit
                     if (thisRay1.IntersectData.Hit)
