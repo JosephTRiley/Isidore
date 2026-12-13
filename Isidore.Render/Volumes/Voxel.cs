@@ -191,14 +191,8 @@ namespace Isidore.Render
             if (travel > ray.IntersectData.Travel)
                 return false;
 
-            // Checks to see if there's volumetric data on the ray
-            VolumeSpecificData vDataRay = ray.IntersectData.BodySpecificData as
-                VolumeSpecificData;
-            // If not, then vData will be null
-            if (vDataRay == null)
-                inID = new int[] { -1 };
-            else
-                inID = (int[])vDataRay.IntersectIndex.Clone();
+            // The voxel the ray starts in (-1 when outside the grid)
+            inID = new int[] { hitIn ? intersectIDIn : -1 };
 
             // Intersect Data
             Point intPt = ray.Propagate(travel);
