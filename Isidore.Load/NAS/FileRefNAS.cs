@@ -181,10 +181,23 @@ namespace Isidore.Load
                 /// location </returns>
                 public static double[] Location(string[] dataEntry)
                 {
-                    double x = parseAsDouble(dataEntry[DataField.Xi[0]]);
-                    double y = parseAsDouble(dataEntry[DataField.Xi[1]]);
-                    double z = parseAsDouble(dataEntry[DataField.Xi[2]]);
+                    double x = parseAsDouble(Field(dataEntry, DataField.Xi[0]));
+                    double y = parseAsDouble(Field(dataEntry, DataField.Xi[1]));
+                    double z = parseAsDouble(Field(dataEntry, DataField.Xi[2]));
                     return new double[] { x, y, z };
+                }
+
+                /// <summary>
+                /// Returns a field of the entry, or null (blank) when a
+                /// free-field line ends before it
+                /// </summary>
+                /// <param name="dataEntry"> Data entry string 
+                /// array </param>
+                /// <param name="index"> Field index </param>
+                /// <returns> Field text, or null </returns>
+                private static string Field(string[] dataEntry, int index)
+                {
+                    return index < dataEntry.Length ? dataEntry[index] : null;
                 }
 
                 /// <summary>
