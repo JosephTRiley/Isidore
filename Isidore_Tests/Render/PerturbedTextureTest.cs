@@ -85,7 +85,7 @@ namespace Isidore_Tests
                 //noise2 = new fBmNoise(noiseFunc2, 0.125, 512, 1.0 / 3.0, 2,
                 //    shift2, perturbMult[pidx]);
                 noise2 = new PerlinTurbulenceNoise(noiseFunc2, 0.125, 512,
-                    false, 2, shift1, perturbMult[pidx]);
+                    false, 2, shift2, perturbMult[pidx]);
                 pTexture.noise = noise2;
 
                 watch.Reset();
