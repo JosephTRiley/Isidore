@@ -189,8 +189,9 @@ namespace Isidore.Matlab
         }
 
         /// <summary>
-        /// Passes a data array into MatLab, transposes 1st and 2nd 
-        /// dimensions to match MatLab's format
+        /// Passes a data array into MatLab, keeping the order of all
+        /// four dimensions (unlike the 3D overload, which transposes 
+        /// the 1st and 2nd)
         /// </summary>
         /// <typeparam name="T"> Data type </typeparam>
         /// <param name="matlab"> MatLab COM instance </param>
