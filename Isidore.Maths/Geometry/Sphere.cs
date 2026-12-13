@@ -57,7 +57,7 @@ namespace Isidore.Maths
         {
             // We always clone to avoid any unintended automatic
             // referencing issues
-            this.center = Center ?? Point.Zero(3);
+            this.center = Center?.Clone() ?? Point.Zero(3);
             this.radius = Radius; // Radius = 1.0 by default
             this.r2 = Radius * Radius; // Radius squared
         }
