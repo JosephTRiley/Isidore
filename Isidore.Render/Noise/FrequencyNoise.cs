@@ -41,8 +41,13 @@ namespace Isidore.Render
                 // the original)
                 if (minfreq != maxfreq)
                 {
-                    double exp = Math.Log(minfreq) / Math.Log(lacunarity);
-                    minfreq = Math.Pow(lacunarity, Math.Floor(exp));
+                    // The log ratio can land just below a whole number
+                    // when the minimum is an exact power
+                    double exp = Math.Floor(Math.Log(minfreq) / 
+                        Math.Log(lacunarity));
+                    if (Math.Pow(lacunarity, exp + 1) <= minfreq)
+                        exp++;
+                    minfreq = Math.Pow(lacunarity, exp);
                 }
 
                 // Updates the frequency sampling
