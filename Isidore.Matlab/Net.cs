@@ -125,7 +125,8 @@ namespace Isidore.Matlab
             }
 
             // Sets output array
-            var vlen = jagArr.Max(x => x.Length); // Finds maximum vector length
+            // Finds maximum vector length (none for an empty array)
+            var vlen = (alen0 == 0) ? 0 : jagArr.Max(x => x.Length);
             var valArr = new Tout[alen0, vlen];
 
             // Populates the array
