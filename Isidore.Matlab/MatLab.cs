@@ -243,7 +243,11 @@ namespace Isidore.Matlab
         public static double[] Get(MLApp.MLApp matlab, string variable, 
             string workspace)
         {
-            double[,] m = matlab.GetVariable(variable, workspace);
+            // MatLab hands a one-element variable back as a plain double
+            object result = matlab.GetVariable(variable, workspace);
+            if (result is double scalar)
+                return new double[] { scalar };
+            double[,] m = (double[,])result;
             int d0 = m.GetLength(0);
             int d1 = m.GetLength(1);
 
