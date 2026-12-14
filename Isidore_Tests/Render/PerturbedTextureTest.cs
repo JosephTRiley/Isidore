@@ -182,7 +182,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "perturbTime", perturbTime);
             matlab.PutWorkspaceData("pos0", "base", proj.Pos0);
             matlab.PutWorkspaceData("pos1", "base", proj.Pos1);
-            matlab.Execute("PerturbedTextureCheck;");
+            if (!Aids.MatlabScript(matlab, "PerturbedTextureCheck")) return false;
 
             Console.WriteLine("\n Perturbed Texture Check Passed");
 

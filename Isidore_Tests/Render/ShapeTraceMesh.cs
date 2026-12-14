@@ -200,7 +200,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "pos1", proj1.Pos0);
             MatLab.Put(matlab, "pos2", proj1.Pos1);
             MatLab.Put(matlab, "Hit", Hit);
-            resStr = matlab.Execute("ShapeTraceMeshCheck");
+            if (!Aids.MatlabScript(matlab, "ShapeTraceMeshCheck")) return false;
 
             ///////////////////////////////////////////////////////////////////
             /// This section checks the array contrsuctor.  It will         ///
@@ -348,7 +348,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "pos1", proj1.Pos0);
             MatLab.Put(matlab, "pos2", proj1.Pos1);
             MatLab.Put(matlab, "Hit", Hit);
-            resStr = matlab.Execute("ShapeTraceMeshListCheck");
+            if (!Aids.MatlabScript(matlab, "ShapeTraceMeshListCheck")) return false;
 
             ///////////////////////////////////////////
             // Ray-Cube without texture Intersect    //
@@ -475,7 +475,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "pos1", proj1.Pos0);
             MatLab.Put(matlab, "pos2", proj1.Pos1);
             MatLab.Put(matlab, "Hit", Hit);
-            resStr = matlab.Execute("ShapeTraceNoTextureCheck");
+            if (!Aids.MatlabScript(matlab, "ShapeTraceNoTextureCheck")) return false;
 
             return true;
         }

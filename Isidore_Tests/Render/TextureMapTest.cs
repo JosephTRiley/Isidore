@@ -51,7 +51,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "grayRes", grayRes);
             //matlab.PutWorkspaceData("grayImg", "base", grayImg);
             //matlab.PutWorkspaceData("grayRes", "base", grayRes);
-            resStr = matlab.Execute("TextureMapCheck");
+            if (!Aids.MatlabScript(matlab, "TextureMapCheck")) return false;
 
             return true;
         }

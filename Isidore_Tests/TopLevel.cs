@@ -104,6 +104,32 @@ namespace Isidore_Tests
             return output.ToString();
         }
 
+        /// <summary>
+        /// Runs a MATLAB check script and reports whether it ran without
+        /// error. MATLAB hands an error back as text rather than failing
+        /// the call, so the script runs inside try/catch, and an error is
+        /// printed and counted as a failure.
+        /// </summary>
+        /// <param name="matlab"> MatLab COM instance </param>
+        /// <param name="script"> Name of the script to run </param>
+        /// <returns> True if the script ran without error </returns>
+        public static bool MatlabScript(MLApp.MLApp matlab, string script)
+        {
+            string result = matlab.Execute("try, " + script + "; " +
+                "catch isidoreScriptErr, fprintf('" + ScriptErrorTag +
+                "%s\\n', getReport(isidoreScriptErr, 'extended', " +
+                "'hyperlinks', 'off')); clear isidoreScriptErr; end");
+            matlab.Execute("drawnow;");
+            int tag = (result == null) ? -1 : result.IndexOf(ScriptErrorTag);
+            if (tag < 0)
+                return true;
+            Console.WriteLine("\nMATLAB script {0} failed:\n{1}", script,
+                result.Substring(tag + ScriptErrorTag.Length).Trim());
+            return false;
+        }
+
+        private const string ScriptErrorTag = "Isidore script error: ";
+
         private static bool IsUpdateConflict(string result)
         {
             return result != null && result.TrimStart().StartsWith("???") &&

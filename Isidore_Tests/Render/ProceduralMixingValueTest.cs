@@ -193,7 +193,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "vArr", vArr);
             MatLab.Put(matlab, "piStrs", piStrs);
             MatLab.Put(matlab, "pmStrs", pmStrs);
-            resStr = matlab.Execute("ProceduralMixingValueCheck");
+            if (!Aids.MatlabScript(matlab, "ProceduralMixingValueCheck")) return false;
 
             Console.WriteLine("\n Procedural Mixing Value Check Passed");
 

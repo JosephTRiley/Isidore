@@ -91,7 +91,7 @@ namespace Isidore_Tests
                 matlab.Execute("vArr{gIdx}=v;");
                 matlab.Execute("fArr{gIdx}=f;");
             }
-            matlab.Execute("MarchingCubeCheck");
+            if (!Aids.MatlabScript(matlab, "MarchingCubeCheck")) return false;
 
             //////////////////////////////
             // Full marching cube test
@@ -157,7 +157,7 @@ namespace Isidore_Tests
             matlab.PutWorkspaceData("onSurf", "base", surf);
             matlab.PutWorkspaceData("V", "base", V);
             matlab.PutWorkspaceData("F", "base", F);
-            matlab.Execute("MarchingCubeTest");
+            if (!Aids.MatlabScript(matlab, "MarchingCubeTest")) return false;
 
             return passed;
         }

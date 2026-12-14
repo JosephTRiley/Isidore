@@ -91,7 +91,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "areArr", areArr);
             matlab.PutWorkspaceData("sArr", "base", sArr);
             matlab.PutWorkspaceData("seArr", "base", seArr);
-            resStr = matlab.Execute("NetCheck");
+            if (!Aids.MatlabScript(matlab, "NetCheck")) return false;
             // Retrieves comparision
             bool passedVec = matlab.GetVariable("passedVec", "base");
             bool passedArr = matlab.GetVariable("passedArr", "base");

@@ -332,7 +332,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "time", time);
             MatLab.Put(matlab, "noiseVal", noiseVal);
             MatLab.Put(matlab, "separation", separation);
-            resStr = matlab.Execute("ReferencePointTurbulenceCheck");
+            if (!Aids.MatlabScript(matlab, "ReferencePointTurbulenceCheck")) return false;
 
             Console.WriteLine("\n Reference Point Turbulence Check Passed");
 

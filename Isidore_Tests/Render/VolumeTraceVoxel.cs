@@ -135,7 +135,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "volume1", volume1);
             matlab.PutWorkspaceData("pos0", "base", proj0.Pos0);
             matlab.PutWorkspaceData("pos1", "base", proj0.Pos1);
-            matlab.Execute("VolumeTraceVoxelCheck;");
+            if (!Aids.MatlabScript(matlab, "VolumeTraceVoxelCheck")) return false;
 
             return true;
         }

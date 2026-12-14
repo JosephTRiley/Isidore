@@ -143,7 +143,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "pos0", pos0);
             MatLab.Put(matlab, "pos1", pos1);
             MatLab.Put(matlab, "renderTime", watch.ElapsedMilliseconds);
-            resStr = matlab.Execute("MatTraceReflectiveCheck");
+            if (!Aids.MatlabScript(matlab, "MatTraceReflectiveCheck")) return false;
 
             return true;
         }

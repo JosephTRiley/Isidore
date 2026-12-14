@@ -302,7 +302,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "textArr3", textArr3);
             MatLab.Put(matlab, "uArr3", uArr3);
             MatLab.Put(matlab, "vArr3", vArr3);
-            resStr = matlab.Execute("ProceduralTextureCheck");
+            if (!Aids.MatlabScript(matlab, "ProceduralTextureCheck")) return false;
 
             Console.WriteLine("\n Procedural Texture Check Passed");
 

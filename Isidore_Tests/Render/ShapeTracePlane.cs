@@ -205,7 +205,7 @@ namespace Isidore_Tests
             matlab.PutWorkspaceData("pos0", "base", proj.Pos0);
             matlab.PutWorkspaceData("pos1", "base", proj.Pos1);
             matlab.PutWorkspaceData("bfOffIdx", "base", bfOffIdx);
-            matlab.Execute("ShapeTracePlaneCheck;");
+            if (!Aids.MatlabScript(matlab, "ShapeTracePlaneCheck")) return false;
 
             return true;
         }

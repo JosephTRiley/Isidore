@@ -107,7 +107,7 @@ namespace Isidore_Tests
             // Outputs data
             MatLab.Put(matlab, "xArr", xArr);
             MatLab.Put(matlab, "pData", pData);
-            resStr = matlab.Execute("TurbulentNoiseCheck");
+            if (!Aids.MatlabScript(matlab, "TurbulentNoiseCheck")) return false;
 
             Console.WriteLine("\n Turbulent Noise Check Passed");
 

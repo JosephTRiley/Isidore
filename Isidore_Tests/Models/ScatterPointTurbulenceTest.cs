@@ -255,7 +255,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "time", time);
             MatLab.Put(matlab, "noiseVal", noiseVal);
             MatLab.Put(matlab, "separation", separation);
-            resStr = matlab.Execute("ScatterPointTurbulenceCheck");
+            if (!Aids.MatlabScript(matlab, "ScatterPointTurbulenceCheck")) return false;
 
             Console.WriteLine("\n Scatter Point Turbulence Check Passed");
 

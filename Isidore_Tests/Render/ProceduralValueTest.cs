@@ -174,7 +174,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "uArr", uArr);
             MatLab.Put(matlab, "vArr", vArr);
             MatLab.Put(matlab, "piStrs", piStrs);
-            resStr = matlab.Execute("ProceduralValueCheck");
+            if (!Aids.MatlabScript(matlab, "ProceduralValueCheck")) return false;
 
             Console.WriteLine("\n Procedural Value Check Passed");
 

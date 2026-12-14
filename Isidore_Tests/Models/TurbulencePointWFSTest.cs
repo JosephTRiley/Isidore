@@ -310,7 +310,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "time", time);
             MatLab.Put(matlab, "noiseVal", noiseVal);
             MatLab.Put(matlab, "coherenceRates", coherenceRates);
-            resStr = matlab.Execute("TurbulencePointWFSTestCheck");
+            if (!Aids.MatlabScript(matlab, "TurbulencePointWFSTestCheck")) return false;
 
             Console.WriteLine("\n WFE Turbulence Point Check Passed");
 

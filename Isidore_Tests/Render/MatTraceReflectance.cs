@@ -190,7 +190,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "y", y);
             MatLab.Put(matlab, "pos0", proj.Pos0);
             MatLab.Put(matlab, "pos1", proj.Pos1);
-            resStr = matlab.Execute("MatTraceReflectCheck");
+            if (!Aids.MatlabScript(matlab, "MatTraceReflectCheck")) return false;
 
             return true;
         }

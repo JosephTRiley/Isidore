@@ -125,7 +125,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "mean4D", mean4D);
             MatLab.Put(matlab, "eTime", eTime);
 
-            resStr = matlab.Execute("PerlinNoiseStandardFactorCheck");
+            if (!Aids.MatlabScript(matlab, "PerlinNoiseStandardFactorCheck")) return false;
 
             //Console.WriteLine("\n Noise Function Check Passed");
 

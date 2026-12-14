@@ -527,7 +527,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "psFreq", freq);
             MatLab.Put(matlab, "psPower", power);
             MatLab.Put(matlab, "psData", psData);
-            resStr = matlab.Execute("NoiseFunctionCheck");
+            if (!Aids.MatlabScript(matlab, "NoiseFunctionCheck")) return false;
 
             //Console.WriteLine("\n Noise Function Check Passed");
 

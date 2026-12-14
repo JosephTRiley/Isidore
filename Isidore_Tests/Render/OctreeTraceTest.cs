@@ -104,7 +104,7 @@ namespace Isidore_Tests
             // This one doesn't
             matlab.PutWorkspaceData("posArray", "base", posArray);
             matlab.PutWorkspaceData("idxArray", "base", idxArray);
-            matlab.Execute("OctreeTraceCheck;");
+            if (!Aids.MatlabScript(matlab, "OctreeTraceCheck")) return false;
 
             ////////////////////////////////
             // Repeats for a mesh octbox  //
@@ -146,7 +146,7 @@ namespace Isidore_Tests
             // Finds output directory location
             matlab.PutWorkspaceData("posArray", "base", posArray);
             matlab.PutWorkspaceData("idxArray", "base", idxArray);
-            matlab.Execute("MeshOctreeTraceCheck;");
+            if (!Aids.MatlabScript(matlab, "MeshOctreeTraceCheck")) return false;
 
             return true;
         }
