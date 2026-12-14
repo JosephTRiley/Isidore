@@ -81,6 +81,10 @@ namespace Isidore_Tests
         /// single Execute call corrupts MATLAB's graphics state on newer
         /// releases (R2026b fails with "update traversal" errors and can
         /// crash). Separate statements and drawnow work on every release.
+        /// The drawnow runs in the same Execute call as its statement: once
+        /// the call returns with drawing still pending, the next command
+        /// can run inside that drawing code, in its own workspace, so a
+        /// "save" would save the drawing code's variables, not the test's.
         /// </summary>
         /// <param name="matlab"> MatLab COM instance </param>
         /// <param name="commands"> One or more MATLAB statements </param>
@@ -90,16 +94,19 @@ namespace Isidore_Tests
             var output = new System.Text.StringBuilder();
             foreach (string statement in SplitStatements(commands))
             {
-                string result = matlab.Execute(statement);
+                // A statement without a separator keeps its displayed output
+                string command = statement +
+                    (statement.EndsWith(";") || statement.EndsWith(",") ? "" : ",") +
+                    " drawnow;";
+                string result = matlab.Execute(command);
                 // A statement rejected while a redraw is still in progress
                 // succeeds once MATLAB has finished drawing.
                 for (int retry = 0; retry < 2 && IsUpdateConflict(result); retry++)
                 {
                     matlab.Execute("drawnow;");
-                    result = matlab.Execute(statement);
+                    result = matlab.Execute(command);
                 }
                 output.Append(result);
-                matlab.Execute("drawnow;");
             }
             return output.ToString();
         }
