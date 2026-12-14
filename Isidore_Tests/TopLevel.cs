@@ -108,18 +108,20 @@ namespace Isidore_Tests
         /// Runs a MATLAB check script and reports whether it ran without
         /// error. MATLAB hands an error back as text rather than failing
         /// the call, so the script runs inside try/catch, and an error is
-        /// printed and counted as a failure.
+        /// printed and counted as a failure. MATLAB finishes drawing the
+        /// script's figures (drawnow) before the call returns; otherwise
+        /// the next command can run inside that drawing code, in its own
+        /// workspace, where the test's data are not defined.
         /// </summary>
         /// <param name="matlab"> MatLab COM instance </param>
         /// <param name="script"> Name of the script to run </param>
         /// <returns> True if the script ran without error </returns>
         public static bool MatlabScript(MLApp.MLApp matlab, string script)
         {
-            string result = matlab.Execute("try, " + script + "; " +
+            string result = matlab.Execute("try, " + script + "; drawnow; " +
                 "catch isidoreScriptErr, fprintf('" + ScriptErrorTag +
                 "%s\\n', getReport(isidoreScriptErr, 'extended', " +
                 "'hyperlinks', 'off')); clear isidoreScriptErr; end");
-            matlab.Execute("drawnow;");
             int tag = (result == null) ? -1 : result.IndexOf(ScriptErrorTag);
             if (tag < 0)
                 return true;
