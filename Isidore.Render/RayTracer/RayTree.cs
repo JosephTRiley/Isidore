@@ -61,7 +61,7 @@ namespace Isidore.Render
         public void Reset()
         {
             // Removes all rays after the initial ray
-            rays.RemoveRange(1, rays.Count - 2);
+            rays.RemoveRange(1, rays.Count - 1);
         }
 
         /// <summary>
@@ -187,10 +187,41 @@ namespace Isidore.Render
         {
             RayTree newCopy = (RayTree)MemberwiseClone();
 
+            // A casted ray in the tree is also held by the ray that cast
+            // it, so the copy made with that ray is used, keeping the
+            // copied tree's rays linked the same way
             if (rays != null)
-                newCopy.rays = rays.Clone();
+            {
+                newCopy.rays = new RenderRays();
+                for (int idx = 0; idx < rays.Count; idx++)
+                    newCopy.rays.Add(CastedCopy(newCopy.rays, idx) ??
+                        rays[idx]?.Clone());
+            }
 
             return newCopy;
+        }
+
+        /// <summary>
+        /// Finds the copy of a casted ray that was made with the ray that
+        /// cast it
+        /// </summary>
+        /// <param name="copies"> Copies of the rays before this one
+        /// </param>
+        /// <param name="idx"> Index of the ray in the tree </param>
+        /// <returns> The existing copy, or null </returns>
+        private RenderRay CastedCopy(RenderRays copies, int idx)
+        {
+            for (int pidx = 0; pidx < idx; pidx++)
+            {
+                RenderRays casted = rays[pidx]?.IntersectData?.CastedRays;
+                if (casted == null)
+                    continue;
+                int cidx = casted.FindIndex(ray => 
+                    ReferenceEquals(ray, rays[idx]));
+                if (cidx >= 0)
+                    return copies[pidx].IntersectData.CastedRays[cidx];
+            }
+            return null;
         }
         # endregion Methods
     }

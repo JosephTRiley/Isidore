@@ -349,14 +349,16 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Item CloneImp()
+        protected override Item CloneImp()
         {
             AABB newCopy = (AABB)MemberwiseClone();
 
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }

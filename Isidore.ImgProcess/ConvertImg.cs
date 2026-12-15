@@ -53,7 +53,8 @@ namespace Isidore.ImgProcess
 
         /// <summary>
         /// Converts a 2D color array into a numeric array where 
-        /// each color is converted to gray scale
+        /// each color is converted to gray scale: the mean of its red,
+        /// green and blue values, from 0 to 255
         /// </summary>
         /// <typeparam name="T"> Data type </typeparam>
         /// <param name="color"> 2D color array </param>
@@ -65,8 +66,8 @@ namespace Isidore.ImgProcess
             T[,] gimg = new T[width, height];
             for (int k1 = 0; k1 < width; k1++)
                 for (int k2 = 0; k2 < height; k2++)
-                    gimg[k1, k2] = (T)Convert.ChangeType(color[k1, k2].R + 
-                        color[k1, k2].B + color[k1, k2].G, typeof(T));
+                    gimg[k1, k2] = (T)Convert.ChangeType((color[k1, k2].R + 
+                        color[k1, k2].G + color[k1, k2].B) / 3.0, typeof(T));
             return gimg;
         }
 

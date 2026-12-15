@@ -108,7 +108,7 @@ namespace Isidore.Render
             if (siTag > -1)
             {
                 // Deep copies the spectral irradiance
-                SpectralIrradiance sI = (SpectralIrradiance)reflectProp[iTag];
+                SpectralIrradiance sI = (SpectralIrradiance)reflectProp[siTag];
                 // Scales the reflected irradiance
                 double[] scale = Interpolate.Linear(sI.Wavelength,
                     Reflectance.Wavelength, Reflectance.Coefficient);
@@ -172,7 +172,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual Material CloneImp()
+        protected override Material CloneImp()
         {
             // Shallow copies from base
             Reflective newCopy = (Reflective)base.CloneImp();

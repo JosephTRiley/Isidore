@@ -23,13 +23,16 @@ namespace Isidore.Render
             set
             {
                 localPoint = value;
-                AdvanceToTime(CurrentTime, true);
+                localD = Maths.Plane.findD(localNormal, localPoint);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
         private Point localPoint;
 
         /// <summary>
-        /// Plane normal (A,B, and C in Ax+By+Cz+D=0) in local space
+        /// Plane normal (A,B, and C in Ax+By+Cz+D=0) in local space.
+        /// When set, the up vector is made orthogonal to it again.
         /// </summary>
         public Normal LocalNormal
         {
@@ -37,7 +40,10 @@ namespace Isidore.Render
             set
             {
                 localNormal = value;
-                AdvanceToTime(CurrentTime, true);
+                localD = Maths.Plane.findD(localNormal, localPoint);
+                localUp = PerpendicularUp(localNormal, localUp);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
         private Normal localNormal;
@@ -51,15 +57,18 @@ namespace Isidore.Render
         /// <summary>
         /// Up vector of the plane in local space used to texture mapping.
         /// When set, the input is treated as an approximation and an
-        /// orthogonal vector is calculated.
+        /// orthogonal vector is calculated. (If the input is parallel to
+        /// the normal, +y is used instead, or +z if the normal is
+        /// along y.)
         /// </summary>
         public Vector LocalUp
         {
             get { return localUp; }
             set
             {
-                localUp = localNormal.Orthogonal(value);
-                AdvanceToTime(CurrentTime, true);
+                localUp = PerpendicularUp(localNormal, value);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
         private Vector localUp;
@@ -114,11 +123,17 @@ namespace Isidore.Render
         /// </summary>
         public double Ulength
         {
-            get { return KeyUlength.CurrentValue; }
-            set // Not sure if this makes sense
+            // (The first key's value until the first advance)
+            get { return double.IsNaN(KeyUlength.CurrentTime) ? KeyUlength.Values[0] : KeyUlength.CurrentValue; }
+            set
             {
-                double factor = value / KeyUlength.CurrentValue;
-                KeyUlength.Scale(factor);
+                double previous = Ulength;
+                if (previous == 0)
+                    KeyUlength.Offset(value);
+                else
+                    KeyUlength.Scale(value / previous);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
@@ -135,11 +150,17 @@ namespace Isidore.Render
         /// </summary>
         public double Vlength
         {
-            get { return KeyVlength.CurrentValue; }
-            set // Not sure if this makes sense
+            // (The first key's value until the first advance)
+            get { return double.IsNaN(KeyVlength.CurrentTime) ? KeyVlength.Values[0] : KeyVlength.CurrentValue; }
+            set
             {
-                double factor = value / KeyVlength.CurrentValue;
-                KeyVlength.Scale(factor);
+                double previous = Vlength;
+                if (previous == 0)
+                    KeyVlength.Offset(value);
+                else
+                    KeyVlength.Scale(value / previous);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
@@ -186,7 +207,7 @@ namespace Isidore.Render
             // Texturing info
             Vector thisUp = UpDirection ?? new Vector(0, 1, 0);
             // This makes sure the up direction is orthogonal to the normal
-            localUp = localNormal.Orthogonal(thisUp);
+            localUp = PerpendicularUp(localNormal, thisUp);
             this.KeyUlength = KeyUlength ?? new KeyFrame<double>(1.0, 0);
             this.KeyVlength = KeyVlength ?? new KeyFrame<double>(1.0, 0);
 
@@ -259,6 +280,25 @@ namespace Isidore.Render
         }
 
         /// <summary>
+        /// Returns the unit up direction orthogonal to the normal that is
+        /// closest to the given one. If the given one is parallel to the
+        /// normal, which leaves no closest one, +y is used instead, or +z
+        /// if the normal is along y.
+        /// </summary>
+        /// <param name="normal"> Plane normal </param>
+        /// <param name="up"> Approximate up direction </param>
+        /// <returns> Up direction orthogonal to the normal </returns>
+        private static Vector PerpendicularUp(Normal normal, Vector up)
+        {
+            Vector[] hints = { up, new Vector(0, 1, 0), new Vector(0, 0, 1) };
+            foreach (Vector hint in hints)
+                if ((object)hint != null && hint.Cross(normal).Mag() >
+                    1e-9 * hint.Mag() * normal.Mag())
+                    return normal.Orthogonal(hint);
+            return normal.Orthogonal(hints[2]);
+        }
+
+        /// <summary>
         /// Finds the determinate of a 2x2 matrix
         /// </summary>
         /// <param name="a"> first row </param>
@@ -289,7 +329,8 @@ namespace Isidore.Render
             double t = intData.Item1;
 
             // Checks the distance, if longer or negative returns as a miss
-            if (double.IsNaN(t) || t < ray.MinimumTravel || 
+            if (double.IsNaN(t) || double.IsInfinity(t) ||
+                t < ray.MinimumTravel || 
                 t > ray.IntersectData.Travel) return false;
 
             // Corrects for back face angle of incidence 
@@ -318,6 +359,10 @@ namespace Isidore.Render
                 V -= Math.Floor(V);
             }
 
+            // Alpha map check (as for billboards and spheres)
+            if (!getAlpha(U, V))
+                return false;
+
             // Intersect data
             ShapeSpecificData sData = new ShapeSpecificData(
                 globalNormal, cosIncAng, U, V);
@@ -342,14 +387,16 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Shape CloneImp()
+        protected override Item CloneImp()
         {
             Plane newCopy = (Plane)MemberwiseClone();
 
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }

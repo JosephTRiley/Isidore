@@ -21,13 +21,13 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(
                 System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + 
+            String matStr = Aids.ProjectDir(fname) + 
                 "OutputData\\Maths\\KDTree";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
             String resStr = matlab.Execute("cd('" + matStr + "');");
             // Outputs data
-            resStr = matlab.Execute("KDTree_In");
+            if (!Aids.MatlabScript(matlab, "KDTree_In")) return false;
             // Retrieves data
             double[,] arrX = matlab.GetVariable("X", "base");
             double scaleLim = matlab.GetVariable("scaleLim", "base");
@@ -80,7 +80,7 @@ namespace Isidore_Tests
             matlab.PutWorkspaceData("rs3Dist", "base", rs3.Item2);
 
             // Runs plotting scripts
-            resStr = matlab.Execute("KDTree_Out");
+            if (!Aids.MatlabScript(matlab, "KDTree_Out")) return false;
 
             return passed;
 

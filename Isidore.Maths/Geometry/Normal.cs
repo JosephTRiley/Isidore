@@ -28,7 +28,7 @@
         /// Copy constructor
         /// </summary>
         /// <param name="n0"> Normal to copy </param>
-        public Normal(Normal n0) : this(n0.Comp) { }
+        public Normal(Normal n0) : this((double[])n0.Comp.Clone()) { }
 
         /// <summary>
         /// Casts a vector into a normal
@@ -242,7 +242,7 @@
         new public Normal Sq()
         {
             // This ensures the return is a Normal & not a Vector
-            return base.Sq() as Normal;
+            return new Normal(base.Sq());
         }
 
         /// <summary>
@@ -252,7 +252,7 @@
         /// <returns> normal square root </returns>
         new public Normal Sqrt()
         {
-            return base.Sqrt() as Normal;
+            return new Normal(base.Sqrt());
         }
 
         /// <summary>
@@ -261,7 +261,7 @@
         /// <returns> Normalized Normal</returns>
         new public Normal CopyNormalize()
         {
-            return base.CopyNormalize() as Normal;
+            return new Normal(base.CopyNormalize());
         }
 
         /// <summary>
@@ -271,7 +271,7 @@
         /// <returns> Cross product </returns>
         public Normal Cross(Normal v1)
         {
-            return Cross(v1 as Vector) as Normal;
+            return Cross(this, v1);
         }
 
         /// <summary>
@@ -293,7 +293,7 @@
         /// <returns> Minimum normal </returns>
         public Normal Min(Normal v0, Normal v1)
         {
-            return Min(v0 as Vector, v1 as Vector) as Normal;
+            return new Normal(base.Min(v0, v1));
 
         }
 
@@ -316,7 +316,7 @@
         /// <returns> Maximum normal </returns>
         public Normal Max(Normal v0, Normal v1)
         {
-            return Max(v0 as Vector, v1 as Vector) as Normal;
+            return new Normal(base.Max(v0, v1));
         }
 
         /// <summary>
@@ -328,6 +328,42 @@
         public Normal Max(Normal v1)
         {
             return Max(this, v1);
+        }
+
+        /// <summary>
+        /// Applies the transformation to this normal.  A normal is
+        /// carried by the inverse transpose of the matrix, so it stays
+        /// perpendicular to the transformed surface under any scaling.
+        /// The normal keeps its length.
+        /// </summary>
+        /// <param name="trans"> Transform instance </param>
+        /// <param name="inverse"> Switch for using the inverse 
+        /// transform </param>
+        new public void Transform(Transform trans, bool inverse = false)
+        {
+            // The forward transform uses the transposed inverse matrix,
+            // and the inverse transform the transposed matrix
+            double[,] m = inverse ? trans.M : trans.iM;
+
+            double[] tvec = (double[])Comp.Clone();
+            int len = m.GetLength(0) - 1; // Matrix length minus weight
+            double oldLen2 = 0, newLen2 = 0;
+            for (int idx0 = 0; idx0 < len; idx0++)
+            {
+                Comp[idx0] = 0;
+                for (int idx1 = 0; idx1 < len; idx1++)
+                    Comp[idx0] += tvec[idx1] * m[idx1, idx0];
+                oldLen2 += tvec[idx0] * tvec[idx0];
+                newLen2 += Comp[idx0] * Comp[idx0];
+            }
+
+            // Restores the original length
+            if (newLen2 > 0)
+            {
+                double factor = System.Math.Sqrt(oldLen2 / newLen2);
+                for (int idx = 0; idx < len; idx++)
+                    Comp[idx] *= factor;
+            }
         }
 
         /// <summary>
@@ -372,7 +408,7 @@
         /// <returns> Cross product </returns>
         static public Normal Cross(Normal v0, Normal v1)
         {
-            return Vector.Cross(v0 as Vector, v1 as Vector) as Normal;
+            return new Normal(Vector.Cross(v0, v1));
         }
 
         /// <summary>
@@ -449,9 +485,11 @@
             if (obj == null)
                 return false;
 
-            // If obj can't be cast to a vector, returns false
-            Normal n = obj as Normal;
-            if (n == null)
+            // Compares with any vector, as Vector.Equals does, so a
+            // normal and a vector with the same components are equal
+            // whichever way they are compared
+            Vector n = obj as Vector;
+            if ((object)n == null)
                 return false;
 
             // If the point components are a different size, returns false

@@ -24,12 +24,12 @@ namespace Isidore_Tests
             // Loads from file
             string dname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            string fname = dname.Remove(dname.IndexOf("bin")) +
+            string fname = Aids.ProjectDir(dname) +
                     "Inputs\\Rhino3D Files\\PyramidTetrahedron.obj";
             Polyshape Pt = OBJ.Load(fname);
 
             // Loads a cube without texture information from file
-            fname = dname.Remove(dname.IndexOf("bin")) +
+            fname = Aids.ProjectDir(dname) +
                     "Inputs\\Rhino3D Files\\Cube_NoTexture.obj";
             Polyshape cubeNT = OBJ.Load(fname);
 

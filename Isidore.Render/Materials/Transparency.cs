@@ -117,10 +117,12 @@ namespace Isidore.Render
                 Wavelength wavelength = new Wavelength(wlens[idx]);
 
                 // Removes the refractive indices from the properties list 
+                // (Removed by type: removing by index would shift the
+                // index of the wavelength found after it)
                 if (nTag > -1)
                 {
-                    transmitProp.RemoveAt(nTag);
-                    reflectProp.RemoveAt(nTag); 
+                    transmitProp.RemoveAll(p => p.GetType() == typeof(RefractiveIndex));
+                    reflectProp.RemoveAll(p => p.GetType() == typeof(RefractiveIndex));
                 }
 
                 // If there is a wavelength, removes it from the list 
@@ -128,8 +130,8 @@ namespace Isidore.Render
                 if(wTag > -1)
                 {
                     // Removes full wavelength from the list
-                    transmitProp.RemoveAt(wTag);
-                    reflectProp.RemoveAt(wTag);
+                    transmitProp.RemoveAll(p => p.GetType() == typeof(Wavelength));
+                    reflectProp.RemoveAll(p => p.GetType() == typeof(Wavelength));
 
                     // Adds this discrete wavelength
                     transmitProp.Add(wavelength);
@@ -256,7 +258,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual Material CloneImp()
+        protected override Material CloneImp()
         {
             // Shallow copies from base
             Transparency newCopy = (Transparency)base.CloneImp();
