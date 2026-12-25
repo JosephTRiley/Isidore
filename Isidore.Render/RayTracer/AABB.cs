@@ -164,6 +164,11 @@ namespace Isidore.Render
             // Uses formulation in rtr pg.743 with some
             // modifications
 
+            // Widens the slab to allow for rounding, so that a ray can't slip
+            // between two boxes that share a face
+            halfLen += 1e-12 * (Math.Abs(center) + Math.Abs(compOrig) +
+                halfLen);
+
             // A ray parallel to the slab is either always or never inside
             // it (the divisions below give 0/0 for a ray in its face)
             if (compDir == 0)
