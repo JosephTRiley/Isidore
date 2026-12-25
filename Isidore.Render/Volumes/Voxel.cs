@@ -186,14 +186,13 @@ namespace Isidore.Render
                 intersectID = new int[] { intersectIDIn };
             }
 
-            // Checks to see if there's volumetric data on the ray
-            VolumeSpecificData vDataRay = ray.IntersectData.BodySpecificData as
-                VolumeSpecificData;
-            // If not, then vData will be null
-            if (vDataRay == null)
-                inID = new int[] { -1 };
-            else
-                inID = (int[])vDataRay.IntersectIndex.Clone();
+            // Another body may already be hit nearer (the bounding box
+            // check passes for any ray starting inside the grid)
+            if (travel > ray.IntersectData.Travel)
+                return false;
+
+            // The voxel the ray starts in (-1 when outside the grid)
+            inID = new int[] { hitIn ? intersectIDIn : -1 };
 
             // Intersect Data
             Point intPt = ray.Propagate(travel);
@@ -247,6 +246,11 @@ namespace Isidore.Render
 
             // Point separations
             double dpts = center - rayOrig;
+
+            // A ray parallel to the slab is either always or never inside
+            // it (the divisions below give 0/0 for a ray in its face)
+            if (rayDir == 0)
+                return Math.Abs(dpts) <= halfLen;
 
             double tNear = (dpts - halfLen) / rayDir;
             double tFar = (dpts + halfLen) / rayDir;
@@ -409,14 +413,16 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Volume CloneImp()
+        protected override Item CloneImp()
         {
             Voxel newCopy = (Voxel)MemberwiseClone();
 
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }

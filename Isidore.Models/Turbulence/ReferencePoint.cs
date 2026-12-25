@@ -79,7 +79,7 @@ namespace Isidore.Models
         /// <param name="referencePoints"> Points referenced by this 
         /// point </param>
         public ReferencePoint(Point pt0,
-            List<Point> referencePoints = null) : base(pt0.Comp)
+            List<Point> referencePoints = null) : base(pt0)
         {
             ReferencePoints = referencePoints ?? new List<Point>();
         }
@@ -116,9 +116,11 @@ namespace Isidore.Models
         /// <returns> Clone copy of this instance </returns>
         protected Point CloneImp()
         {
-            // Shallow copies from base
-            ReferencePoint newCopy = base.Clone() as ReferencePoint;
-            newCopy.ReferencePoints = ReferencePoints;
+            ReferencePoint newCopy = (ReferencePoint)MemberwiseClone();
+            newCopy.Comp = (double[])Comp.Clone();
+            // Keep the referenced points, but give each copy its own list.
+            if (ReferencePoints != null)
+                newCopy.ReferencePoints = new List<Point>(ReferencePoints);
 
             return newCopy;
         }

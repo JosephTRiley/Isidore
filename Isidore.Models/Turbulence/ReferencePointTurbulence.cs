@@ -145,7 +145,7 @@ namespace Isidore.Models
                 double[] turbDist0, turbDist1;
                 val = GetInterpVal(refPt0, refPt1, pos, now,
                     out val0, out val1, out turbDist0, out turbDist1);
-                turbDist = turbDist0.Concat(turbDist1) as double[];
+                turbDist = turbDist0.Concat(turbDist1).ToArray();
             }
 
             return val;
@@ -232,11 +232,13 @@ namespace Isidore.Models
                 turbDist[idx] = pos.Distance(tpt);
 
                 // Point overlap handler
-                // Record index and break loop
+                // Records the first coincident point (the only 
+                // contributor), and keeps measuring the other distances
                 if (turbDist[idx] == 0)
                 {
-                    zeroDist = idx;
-                    break;
+                    if (zeroDist < 0)
+                        zeroDist = idx;
+                    continue;
                 }
 
                 // Inverse distance (used for influence)

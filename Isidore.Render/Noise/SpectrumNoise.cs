@@ -46,7 +46,7 @@ namespace Isidore.Render
                 for(int idx = 0; idx <= len; idx++)
                 {
                     freq[idx] = Math.Pow(2, idx);
-                    power[idx] = Math.Pow(2, -idx / 3);
+                    power[idx] = Math.Pow(2, -idx / 3.0);
                 }
                 this.powerSpectrum = new PowerSpectrum(freq, power);
             }
@@ -118,7 +118,7 @@ namespace Isidore.Render
         /// specific data types 
         /// </summary>
         /// <returns> Clone copy </returns>
-        new protected virtual Noise CloneImp()
+        protected override Noise CloneImp()
         {
             // Shallow copies from base
             SpectrumNoise newCopy = base.CloneImp() as SpectrumNoise;

@@ -36,6 +36,11 @@ namespace Isidore.Render
         /// </summary>
         public Body Body;
 
+        internal Transform HitTransform { get; set; }
+
+        /// <summary>Local-to-world transform used to evaluate this hit.</summary>
+        public Transform Local2World { get { return HitTransform ?? Body.Local2World; } }
+
         /// <summary>
         /// Intersection data that is specific to each subclass
         /// of the body class
@@ -155,6 +160,11 @@ namespace Isidore.Render
             // Repeats the operation through each sub-field 
             for (int idx = 1; idx < fieldnames.Length; idx++)
             {
+                // A null member along the path has no sub-fields, so
+                // the value is not present
+                if (value == null)
+                    return default(T);
+
                 type = value.GetType();                
                 finfo = type.GetField(fieldnames[idx]);
                 pinfo = type.GetProperty(fieldnames[idx]);
@@ -165,6 +175,10 @@ namespace Isidore.Render
                 else
                     value = pinfo.GetValue(value);
             }
+
+            // A null value is not present either (and can't be unboxed)
+            if (value == null)
+                return default(T);
 
             return (T)value;
         }
@@ -229,6 +243,9 @@ namespace Isidore.Render
             NewInst.Travel = Travel;
             NewInst.IntersectPt = IntersectPt.Clone();
             NewInst.Body = Body;
+            NewInst.HitTransform = HitTransform;
+            if (BodySpecificData != null)
+                NewInst.BodySpecificData = BodySpecificData.Clone();
 
             if (Properties != null)
                 NewInst.Properties = Properties.Clone();

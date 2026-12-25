@@ -77,19 +77,19 @@ namespace Isidore_Tests
 
             MLApp.MLApp matlab = new MLApp.MLApp();
             String strAppDir = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String res = matlab.Execute("clear;");
-            res = matlab.Execute("cd('" + strAppDir + "');");
+            String res = Aids.MatlabRun(matlab, "clear;");
+            res = Aids.MatlabRun(matlab, "cd('" + strAppDir + "');");
             matlab.PutWorkspaceData("arrPts", "base", arrPts);
             matlab.PutWorkspaceData("arrVals", "base", arrVals);
             matlab.PutWorkspaceData("intPts", "base", intPts);
             matlab.PutWorkspaceData("intArr", "base", intArr);
             matlab.PutWorkspaceData("dintArr", "base", dintArr);
-            matlab.Execute("mkBold(1); figure; plot(arrPts, arrVals,'o','MarkerSize',8); grid on");
-            matlab.Execute("hold on; plot(intPts,dintArr,'-+'); hold off");
-            matlab.Execute("hold on; plot(intPts,intArr,'--x'); hold off");
-            matlab.Execute("legend('Keys','KeyFrames','Theory','Location','Best')");
-            matlab.Execute("save KeyFrames.mat; mkBold(0)");
-            matlab.Execute("printFig('KeyFrameTest'); Convert2pdf; delete *.eps;");
+            Aids.MatlabRun(matlab, "mkBold(1); figure; plot(arrPts, arrVals,'o','MarkerSize',8); grid on");
+            Aids.MatlabRun(matlab, "hold on; plot(intPts,dintArr,'-+'); hold off");
+            Aids.MatlabRun(matlab, "hold on; plot(intPts,intArr,'--x'); hold off");
+            Aids.MatlabRun(matlab, "legend('Keys','KeyFrames','Theory','Location','Best')");
+            Aids.MatlabRun(matlab, "save KeyFrames.mat; mkBold(0)");
+            Aids.MatlabRun(matlab, "printFig('KeyFrameTest'); Convert2pdf; delete *.eps;");
 
             return passed;
         }

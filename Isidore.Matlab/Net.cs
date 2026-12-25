@@ -56,6 +56,14 @@ namespace Isidore.Matlab
             // Repeats the operation through each subfield 
             for (int idx = 1; idx < fieldnames.Length; idx++)
             {
+                // A null member along the path has no subfields, so
+                // the value is not present
+                if (value == null)
+                {
+                    arr = new Tout[] { };
+                    return arr;
+                }
+
                 type = value.GetType();
                 finfo = type.GetField(fieldnames[idx]);
                 pinfo = type.GetProperty(fieldnames[idx]);
@@ -68,6 +76,13 @@ namespace Isidore.Matlab
                     value = finfo.GetValue(value);
                 else
                     value = pinfo.GetValue(value);
+            }
+
+            // A null value is not present either
+            if (value == null)
+            {
+                arr = new Tout[] { };
+                return arr;
             }
 
             // Handles arrays and variables separately to avoid errord
@@ -110,7 +125,8 @@ namespace Isidore.Matlab
             }
 
             // Sets output array
-            var vlen = jagArr.Max(x => x.Length); // Finds maximum vector length
+            // Finds maximum vector length (none for an empty array)
+            var vlen = (alen0 == 0) ? 0 : jagArr.Max(x => x.Length);
             var valArr = new Tout[alen0, vlen];
 
             // Populates the array
