@@ -247,6 +247,11 @@ namespace Isidore.Render
             // Point separations
             double dpts = center - rayOrig;
 
+            // A ray parallel to the slab is either always or never inside
+            // it (the divisions below give 0/0 for a ray in its face)
+            if (rayDir == 0)
+                return Math.Abs(dpts) <= halfLen;
+
             double tNear = (dpts - halfLen) / rayDir;
             double tFar = (dpts + halfLen) / rayDir;
 

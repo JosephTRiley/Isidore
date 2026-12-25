@@ -164,6 +164,11 @@ namespace Isidore.Render
             // Uses formulation in rtr pg.743 with some
             // modifications
 
+            // A ray parallel to the slab is either always or never inside
+            // it (the divisions below give 0/0 for a ray in its face)
+            if (compDir == 0)
+                return Math.Abs(compOrig) <= halfLen;
+
             double tNear = (compOrig + halfLen) / compDir;
             double tFar = (compOrig - halfLen) / compDir;
 
