@@ -101,6 +101,16 @@ namespace Isidore.Render
         /// </summary>
         public double MaximumTravel = double.PositiveInfinity;
 
+        /// <summary>
+        /// Marks the GPU search this ray was last part of
+        /// </summary>
+        internal object GpuPass;
+
+        /// <summary>
+        /// Nearest mesh hit found by that search (null for a miss)
+        /// </summary>
+        internal IntersectData GpuHit;
+
         ///// <summary>
         ///// Spawned children rays
         ///// </summary>
@@ -220,6 +230,9 @@ namespace Isidore.Render
         /// <param name="copy"> Clone copy </param>
         protected virtual void DeepCopyOverride(ref RenderRay copy)
         {
+            // The copy can be moved, so the GPU's search isn't valid for it
+            copy.GpuPass = null;
+
             // From Maths.Ray
             copy.Origin = Origin.Clone();
             copy.Dir = Dir.Clone();
