@@ -25,6 +25,27 @@ namespace Isidore_Tests
             Console.WriteLine("\n-Starting WFS Turbulence Point Check");
 
             //////////////////////////////////////////
+            // Verify that a fresh clone and an advanced walk own their mutable state.
+            var original = new TurbulencePointWFS(timestep: 0.125);
+            var reference = new Point(1, 2, 3);
+            original.ReferencePoints.Add(reference);
+            var fresh = original.Clone();
+            if (fresh.ReferencePoints[0] != reference || fresh.LastTime != original.LastTime)
+                return false;
+            fresh.ReferencePoints.Clear();
+            fresh.Comp[0] = 3;
+            if (original.ReferencePoints.Count != 1 || original.Comp[0] != 0)
+                return false;
+            original.GetVal(reference, 0.25);
+            var advanced = original.Clone();
+            if (advanced.NoisePosition.CurrentTime != original.NoisePosition.CurrentTime ||
+                !advanced.NoisePosition.CurrentValue.Comp.SequenceEqual(original.NoisePosition.CurrentValue.Comp))
+                return false;
+            advanced.NoisePosition.Values[0].Comp[0] += 1;
+            advanced.GetVal(reference, 0.75);
+            if (original.NoisePosition.Values[0].Comp[0] != 0 || advanced.LastTime <= original.LastTime)
+                return false;
+
             // Points to measure & simulation time
             //////////////////////////////////////////
 
@@ -149,7 +170,7 @@ namespace Isidore_Tests
             fBmNoise NoiseSpeed3 = new fBmNoise(noiseFuncSpeed, minFreq, maxFreq,
                 H_Speed, lacunarity, shift, std_Speed3, mean_Speed3);
             // Sets distribution to log-normal
-            NoiseSpeed2.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
+            NoiseSpeed3.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
 
             // Turbulence point parameters
             Point pos3 = new Point(0,
@@ -179,7 +200,7 @@ namespace Isidore_Tests
             fBmNoise NoiseSpeed4 = new fBmNoise(noiseFuncSpeed, minFreq, maxFreq,
                 H_Speed, lacunarity, shift, std_Speed4, mean_Speed4);
             // Sets distribution to log-normal
-            NoiseSpeed2.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
+            NoiseSpeed4.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
 
             // Turbulence point parameters
             Point pos4 = new Point(len0 * separation[0], 0,
@@ -279,7 +300,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) +
+            String matStr = Aids.ProjectDir(fname) +
                 "OutputData\\Models\\TurbulencePointWFS";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -289,7 +310,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "time", time);
             MatLab.Put(matlab, "noiseVal", noiseVal);
             MatLab.Put(matlab, "coherenceRates", coherenceRates);
-            resStr = matlab.Execute("TurbulencePointWFSTestCheck");
+            if (!Aids.MatlabScript(matlab, "TurbulencePointWFSTestCheck")) return false;
 
             Console.WriteLine("\n WFE Turbulence Point Check Passed");
 

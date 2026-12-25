@@ -37,6 +37,11 @@ namespace Isidore.Maths
                 // Descends through the member levels
                 for (int idx = 0; idx < fieldNames.Length; idx++)
                 {
+                    // A null member along the path has no members, so
+                    // the value is absent
+                    if (value == null)
+                        return default;
+
                     // Retrieves type, field, and property info
                     Type type = value.GetType();
                     FieldInfo finfo = type.GetField(fieldNames[idx]);
@@ -48,6 +53,10 @@ namespace Isidore.Maths
                     else
                         value = pinfo.GetValue(value);
                 }
+
+                // A null value is absent too (and can't be unboxed)
+                if (value == null)
+                    return default;
 
                 return (Tout)value;
             }

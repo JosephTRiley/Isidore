@@ -66,20 +66,20 @@ namespace Isidore_Tests
             // Checks in MatLab
             MLApp.MLApp matlab = new MLApp.MLApp();
             String strAppDir = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String res = matlab.Execute("clear;");
-            res = matlab.Execute("cd('" + strAppDir + "');");
+            String res = Aids.MatlabRun(matlab, "clear;");
+            res = Aids.MatlabRun(matlab, "cd('" + strAppDir + "');");
             matlab.PutWorkspaceData("d0", "base", d0);
             matlab.PutWorkspaceData("d1", "base", d1);
             matlab.PutWorkspaceData("travelN", "base", travelN);
             matlab.PutWorkspaceData("incAngN", "base", incAngN);
             matlab.PutWorkspaceData("travelF", "base", travelF);
             matlab.PutWorkspaceData("incAngF", "base", incAngF);
-            matlab.Execute("mkBold(1); figure; subplot(2,2,1); imagesc(d0,d1,travelN); grid on; axis image; colorbar; title('Near Travel')");
-            matlab.Execute("subplot(2,2,2); imagesc(d0,d1,incAngN); grid on; axis image; colorbar; title('Near Incidence Angle')");
-            matlab.Execute("subplot(2,2,3); imagesc(d0,d1,travelF); grid on; axis image; colorbar; title('Far Travel')");
-            matlab.Execute("subplot(2,2,4); imagesc(d0,d1,incAngF); grid on; axis image; colorbar; title('Far Incidence Angle')"); 
-            matlab.Execute("save Sphere.mat; mkBold(0)");
-            matlab.Execute("printFig('SphereTest'); Convert2pdf; delete *.eps;");
+            Aids.MatlabRun(matlab, "mkBold(1); figure; subplot(2,2,1); imagesc(d0,d1,travelN); grid on; axis image; colorbar; title('Near Travel')");
+            Aids.MatlabRun(matlab, "subplot(2,2,2); imagesc(d0,d1,incAngN); grid on; axis image; colorbar; title('Near Incidence Angle')");
+            Aids.MatlabRun(matlab, "subplot(2,2,3); imagesc(d0,d1,travelF); grid on; axis image; colorbar; title('Far Travel')");
+            Aids.MatlabRun(matlab, "subplot(2,2,4); imagesc(d0,d1,incAngF); grid on; axis image; colorbar; title('Far Incidence Angle')"); 
+            Aids.MatlabRun(matlab, "save Sphere.mat; mkBold(0)");
+            Aids.MatlabRun(matlab, "printFig('SphereTest'); Convert2pdf; delete *.eps;");
 
             //////////////////////////////////////////////////
             ////// Checks ray intersect from within the sphere
@@ -117,20 +117,20 @@ namespace Isidore_Tests
             Console.WriteLine("Sphere:RayIntersection Direct time: {0}ms", watch.ElapsedMilliseconds);
 
             // Checks in MatLab
-            res = matlab.Execute("clear;");
-            res = matlab.Execute("cd('" + strAppDir + "');");
+            res = Aids.MatlabRun(matlab, "clear;");
+            res = Aids.MatlabRun(matlab, "cd('" + strAppDir + "');");
             matlab.PutWorkspaceData("d0", "base", d0);
             matlab.PutWorkspaceData("d1", "base", d1);
             matlab.PutWorkspaceData("travelN", "base", travelN);
             matlab.PutWorkspaceData("incAngN", "base", incAngN);
             matlab.PutWorkspaceData("travelF", "base", travelF);
             matlab.PutWorkspaceData("incAngF", "base", incAngF);
-            matlab.Execute("mkBold(1); figure; subplot(2,2,1); imagesc(d0,d1,travelN); grid on; axis image; colorbar; title('Near Travel')");
-            matlab.Execute("subplot(2,2,2); imagesc(d0,d1,incAngN); grid on; axis image; colorbar; title('Near Incidence Angle')");
-            matlab.Execute("subplot(2,2,3); imagesc(d0,d1,travelF); grid on; axis image; colorbar; title('Far Travel')");
-            matlab.Execute("subplot(2,2,4); imagesc(d0,d1,incAngF); grid on; axis image; colorbar; title('Far Incidence Angle')");
-            matlab.Execute("save Sphere.mat; mkBold(0)");
-            matlab.Execute("printFig('SphereInsideTest'); Convert2pdf; delete *.eps;");
+            Aids.MatlabRun(matlab, "mkBold(1); figure; subplot(2,2,1); imagesc(d0,d1,travelN); grid on; axis image; colorbar; title('Near Travel')");
+            Aids.MatlabRun(matlab, "subplot(2,2,2); imagesc(d0,d1,incAngN); grid on; axis image; colorbar; title('Near Incidence Angle')");
+            Aids.MatlabRun(matlab, "subplot(2,2,3); imagesc(d0,d1,travelF); grid on; axis image; colorbar; title('Far Travel')");
+            Aids.MatlabRun(matlab, "subplot(2,2,4); imagesc(d0,d1,incAngF); grid on; axis image; colorbar; title('Far Incidence Angle')");
+            Aids.MatlabRun(matlab, "save Sphere.mat; mkBold(0)");
+            Aids.MatlabRun(matlab, "printFig('SphereInsideTest'); Convert2pdf; delete *.eps;");
 
 
             Console.WriteLine("Ray/Sphere Intersection Check Successful");

@@ -85,8 +85,8 @@ namespace Isidore_Tests
             // MatLab display
             MLApp.MLApp matlab = new MLApp.MLApp();
             String strAppDir = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String res = matlab.Execute("clear;");
-            res = matlab.Execute("cd('" + strAppDir + "');");
+            String res = Aids.MatlabRun(matlab, "clear;");
+            res = Aids.MatlabRun(matlab, "cd('" + strAppDir + "');");
             matlab.PutWorkspaceData("times", "base", times);
             matlab.PutWorkspaceData("angY", "base", angY);
             matlab.PutWorkspaceData("iTime", "base", iTime);
@@ -99,12 +99,12 @@ namespace Isidore_Tests
             matlab.PutWorkspaceData("vX", "base", vX);
             matlab.PutWorkspaceData("vY", "base", vY);
             matlab.PutWorkspaceData("vZ", "base", vZ);
-            matlab.Execute("mkBold(1); figure; plot(times,tX,'o',times,tY,'o',times,tZ,'o','MarkerSize',8); grid on");
-            matlab.Execute("hold on; plot(iTime,vX,'-+',iTime,vY,'-+',iTime,vZ,'-+'); hold off");
-            matlab.Execute("hold on; plot(iTime,iX,'--x',iTime,iY,'--x',iTime,iZ,'--x'); hold off");
-            matlab.Execute("legend('Keys X','Keys Y','Keys Z','Interp X','Interp Y','Interp Z','Trans X','Trans Y','Trans Z','Location','Best')");
-            matlab.Execute("save KeyFrameInterpolate.mat; mkBold(0)");
-            matlab.Execute("printFig('SLERPTest'); Convert2pdf; delete *.eps;");
+            Aids.MatlabRun(matlab, "mkBold(1); figure; plot(times,tX,'o',times,tY,'o',times,tZ,'o','MarkerSize',8); grid on");
+            Aids.MatlabRun(matlab, "hold on; plot(iTime,vX,'-+',iTime,vY,'-+',iTime,vZ,'-+'); hold off");
+            Aids.MatlabRun(matlab, "hold on; plot(iTime,iX,'--x',iTime,iY,'--x',iTime,iZ,'--x'); hold off");
+            Aids.MatlabRun(matlab, "legend('Keys X','Keys Y','Keys Z','Interp X','Interp Y','Interp Z','Trans X','Trans Y','Trans Z','Location','Best')");
+            Aids.MatlabRun(matlab, "save KeyFrameInterpolate.mat; mkBold(0)");
+            Aids.MatlabRun(matlab, "printFig('SLERPTest'); Convert2pdf; delete *.eps;");
 
             return (totErr < 1.0e-6);
 

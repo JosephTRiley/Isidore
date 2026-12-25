@@ -21,9 +21,14 @@
             // First point has no scalar
             int location = index[0];
 
-            // Cycles through each lower dimension
+            // Cycles through each higher dimension, scaling its index by
+            // the number of points in all lower dimensions
+            int stride = 1;
             for (int idx = 1; idx < resolution.Length; idx++)
-                location += resolution[idx - 1] * index[idx];
+            {
+                stride *= resolution[idx - 1];
+                location += stride * index[idx];
+            }
 
             return location;
         }

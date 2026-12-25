@@ -128,7 +128,7 @@ namespace Isidore_Tests
             // MatLab processing
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + "OutputData\\Render\\MatTrace";
+            String matStr = Aids.ProjectDir(fname) + "OutputData\\Render\\MatTrace";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
             String resStr = matlab.Execute("cd('" + matStr + "');");
@@ -142,8 +142,8 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "id", idImg);
             MatLab.Put(matlab, "pos0", pos0);
             MatLab.Put(matlab, "pos1", pos1);
-            MatLab.Put(matlab, "renderTime", watch.Elapsed.Milliseconds);
-            resStr = matlab.Execute("MatTraceReflectiveCheck");
+            MatLab.Put(matlab, "renderTime", watch.ElapsedMilliseconds);
+            if (!Aids.MatlabScript(matlab, "MatTraceReflectiveCheck")) return false;
 
             return true;
         }

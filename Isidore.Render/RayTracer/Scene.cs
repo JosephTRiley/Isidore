@@ -34,6 +34,15 @@
         /// </summary>
         public bool UseMultiCores { get; set; } = true;
 
+        /// <summary>
+        /// Signals whether to search meshes on the GPU when the job is large
+        /// enough to gain from it. This turns itself off, leaving the search
+        /// to the CPU, if there is no GPU with double precision OpenCL or if
+        /// it fails.
+        /// </summary>
+        public bool UseGPU { get; set; } = true;
+        private readonly GpuTracer gpu = new GpuTracer();
+
 
         #endregion Fields & Properties
         #region Constructors
@@ -98,6 +107,10 @@
         /// <returns> Intersection data tree array </returns>
         public void Render(ref Projector proj)
         {
+            // Finds the mesh facets hit first, which the meshes then use
+            if (UseGPU)
+                UseGPU = gpu.Search(Bodies, proj.rays, UseMultiCores);
+
             // Accesses each surface's intersection application
             // Lambda operations aren't permitted with references
             for (int idx = 0; idx < Bodies.Count; idx++)
@@ -105,7 +118,7 @@
                     Bodies[idx].MultiCoreIntersect(ref proj);
                 else
                     Bodies[idx].OneCoreIntersect(ref proj);
-
+            gpu.Release();
 
             // Updates the ray tree associated with each pixel
             proj.UpdateRayTrees();

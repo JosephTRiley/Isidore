@@ -94,8 +94,11 @@ namespace Isidore.Maths
         /// <param name="transform"> Transform to apply </param>
         public void ApplyTransform(Transform transform)
         {
-            for (int idx = 0; idx < values.Length; idx++)
-                values[idx] = transform * values[idx];
+            lock (timelineLock)
+            {
+                values = values.Select(value => transform * value).ToArray();
+                RefreshCurrentValue();
+            }
         }
 
         /// <summary>
@@ -104,43 +107,45 @@ namespace Isidore.Maths
         /// </summary>
         /// <param name="timePt"> time point to interpolate to </param>
         /// <returns> Interpolated transform </returns>
-        new public Transform InterpolateToTime(double timePt)
+        public override Transform InterpolateToTime(double timePt)
         {
-            // Because Transform isn't cover by expressions,
-            // we need to explicitly express the interpolation
-
-            // Avoid redundancy by saving the current time's transform
-            if (timePt == currentTime)
-                return currentValue;
-            currentTime = timePt;
-
-            // Outside bounds handler
-            if (timePt <= times[0] || !Animate)
-                currentValue = values[0];
-            else if (timePt >= times.Last())
-                currentValue = values.Last();
-            else
+            lock (timelineLock)
             {
-                // Finds closest matches
-                int idx = 0;
-                do { } while (times[++idx] <= timePt);
-                idx--;
+                // Because Transform isn't cover by expressions,
+                // we need to explicitly express the interpolation
 
-                // If on-point, don't interpolate
-                if (timePt == times[idx])
-                    currentValue = values[idx];
-                else // Linear interpolation
+                // Avoid redundancy by saving the current time's transform
+                if (HasCachedSample(timePt))
+                    return currentValue;
+
+                // Outside bounds handler
+                if (timePt <= times[0] || !Animate)
+                    currentValue = values[0];
+                else if (timePt >= times.Last())
+                    currentValue = values.Last();
+                else
                 {
-                    // Interpolation factor
-                    double fac = (timePt - times[idx]) /
-                         (times[idx + 1] - times[idx]);
+                    // Finds closest matches
+                    int idx = 0;
+                    do { } while (times[++idx] <= timePt);
+                    idx--;
 
-                    // Calls SLERP
-                    currentValue = Maths.Interpolate.Linear(values[idx],
-                        values[idx + 1], fac);
+                    // If on-point, don't interpolate
+                    if (timePt == times[idx])
+                        currentValue = values[idx];
+                    else // Linear interpolation
+                    {
+                        // Interpolation factor
+                        double fac = (timePt - times[idx]) /
+                             (times[idx + 1] - times[idx]);
+
+                        // Calls SLERP
+                        currentValue = Maths.Interpolate.Linear(values[idx],
+                            values[idx + 1], fac);
+                    }
                 }
+                return currentValue;
             }
-            return currentValue;
         }
 
         /// <summary>
@@ -149,7 +154,10 @@ namespace Isidore.Maths
         /// <returns> KeyFramePath clone </returns>
         new public KeyFrameTrans Clone()
         {
-           return new KeyFrameTrans(values, times, Interpolation, Animate);
+            lock (timelineLock)
+            {
+               return new KeyFrameTrans(values, times, Interpolation, Animate);
+            }
         }
 
         # endregion Methods

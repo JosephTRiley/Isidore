@@ -110,7 +110,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) +
+            String matStr = Aids.ProjectDir(fname) +
                 "OutputData\\Render\\ProceduralTexture";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -125,7 +125,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "mean4D", mean4D);
             MatLab.Put(matlab, "eTime", eTime);
 
-            resStr = matlab.Execute("PerlinNoiseStandardFactorCheck");
+            if (!Aids.MatlabScript(matlab, "PerlinNoiseStandardFactorCheck")) return false;
 
             //Console.WriteLine("\n Noise Function Check Passed");
 

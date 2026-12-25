@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 
 namespace Isidore.Maths
 {
@@ -18,13 +19,8 @@ namespace Isidore.Maths
         /// <returns> Standard Deviation and mean of the data set </returns>
         public static double[] STD(double sum, double sumSq, int sampleSize)
         {
-            double dsize = (double)sampleSize;
-            // Mean and quadratic term
-            double mean = sum / dsize;
-            double quad = (sumSq - 2.0 * mean * sum) / dsize;
-            double var = quad + mean * mean;
-            double std = Math.Sqrt(var);
-            return new double[] { std, mean };
+            var stats = Variance(sum, sumSq, sampleSize);
+            return new double[] { Math.Sqrt(stats[0]), stats[1] };
         }
 
         /// <summary>
@@ -96,8 +92,6 @@ namespace Isidore.Maths
                     sumSq += arr[idx0, idx1] * arr[idx0, idx1];
                 }
 
-            double[] varStats = STD(sum, sumSq, arr.Length);
-
             return STD(sum, sumSq, arr.Length);
         }
 
@@ -139,7 +133,7 @@ namespace Isidore.Maths
                     if (tag[idx0, idx1]) // If tags, add to sample
                     {
                         sum += arr[idx0, idx1];
-                        sum += arr[idx0, idx1] * arr[idx0, idx1];
+                        sumSq += arr[idx0, idx1] * arr[idx0, idx1];
                         count++;
                     }
             // Calls Standard Deviation
@@ -157,7 +151,7 @@ namespace Isidore.Maths
         {
             // Converts to double and passes to Standard Deviation
             double[,] darr = Operator.Convert<T, double>(arr);
-            return STD(darr);
+            return STD(darr, tag);
         }
 
         /// <summary>
@@ -182,7 +176,7 @@ namespace Isidore.Maths
                 if (tag[idx0]) // If tags, add to sample
                 {
                     sum += arr[idx0];
-                    sum += arr[idx0] * arr[idx0];
+                    sumSq += arr[idx0] * arr[idx0];
                     count++;
                 }
             // Calls Standard Deviation
@@ -196,11 +190,15 @@ namespace Isidore.Maths
         /// <param name="arr"> Data array </param>
         /// <param name="tag"> Tag array </param>
         /// <returns> Standard Deviation of data marked with tag </returns>
+        public static double[] STD<T>(T[] arr, bool[] tag)
+        {
+            return STD(Operator.Convert<T, double>(arr), tag);
+        }
+
+        /// <summary>Uses the rectangular mask in row-major order.</summary>
         public static double[] STD<T>(T[] arr, bool[,] tag)
         {
-            // Converts to double and passes to Standard Deviation
-            double[] darr = Operator.Convert<T, double>(arr);
-            return STD(darr);
+            return STD(arr, tag.Cast<bool>().ToArray());
         }
     }
 }

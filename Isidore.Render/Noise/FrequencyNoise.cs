@@ -26,7 +26,7 @@ namespace Isidore.Render
             get { return minfreq; }
             set
             {
-                if (value < 0)
+                if (!(value > 0))
                     throw new ArgumentException(
                         "Frequency must be greater than 0", "minFreq");
                 else if (value > maxFreq)
@@ -41,8 +41,13 @@ namespace Isidore.Render
                 // the original)
                 if (minfreq != maxfreq)
                 {
-                    double exp = Math.Log(minfreq) / Math.Log(lacunarity);
-                    minfreq = Math.Pow(lacunarity, Math.Floor(exp));
+                    // The log ratio can land just below a whole number
+                    // when the minimum is an exact power
+                    double exp = Math.Floor(Math.Log(minfreq) / 
+                        Math.Log(lacunarity));
+                    if (Math.Pow(lacunarity, exp + 1) <= minfreq)
+                        exp++;
+                    minfreq = Math.Pow(lacunarity, exp);
                 }
 
                 // Updates the frequency sampling
@@ -86,7 +91,7 @@ namespace Isidore.Render
             get { return lacunarity; }
             set
             {
-                if (value < 1)
+                if (!(value > 1))
                     throw new ArgumentException(
                         "Lacunarity must be greater than 1", "Lacunarity");
                 lacunarity = value;
@@ -120,7 +125,7 @@ namespace Isidore.Render
         /// <param name="maxFreq"> Maximum frequency used in noise 
         /// creation </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="shift"> Additional spatial offset applied to the 
         /// noise coordinates (Default is for three dimension.) </param>
         /// <param name="multiplier"> Factor multiplied to the noise 
@@ -135,6 +140,11 @@ namespace Isidore.Render
             double offset = 0.0, Func<double, double> distFunc = null) :
             base(noiseFunc, shift, multiplier, offset, distFunc)
         {
+            // (Frequencies are stepped up by the lacunarity until they
+            // pass the maximum, so it must exceed 1)
+            if (!(lacunarity > 1))
+                throw new ArgumentException(
+                    "Lacunarity must be greater than 1", "lacunarity");
             this.lacunarity = lacunarity;
             this.maxFreq = maxFreq;
             this.minFreq = minFreq;
@@ -149,7 +159,7 @@ namespace Isidore.Render
         /// <param name="maxFreq"> Maximum frequency used in noise 
         /// creation </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="noiseParams"> The noise parameters </param>
         public FrequencyNoise(NoiseFunction noiseFunc, double minFreq,
             double maxFreq, double lacunarity, NoiseParameters noiseParams) :
@@ -258,7 +268,7 @@ namespace Isidore.Render
         /// specific data types 
         /// </summary>
         /// <returns> Clone copy </returns>
-        new protected virtual Noise CloneImp()
+        protected override Noise CloneImp()
         {
             // Shallow copies from base
             FrequencyNoise newCopy = base.CloneImp() as FrequencyNoise;

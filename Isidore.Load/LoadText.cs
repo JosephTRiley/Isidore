@@ -61,7 +61,7 @@ namespace Isidore.Load
         /// Parses a text entry using a string list demarcation 
         /// (Can be more than one string).  If not provided, all newlines 
         /// and carriage combinations are used as a delimiters (i.e.
-        /// Delimiters = new string[] { "\n", "\r\n", "\n\r" };
+        /// Delimiters = new string[] { "\r\n", "\n\r", "\n" };
         /// </summary>
         /// <param name="Line"> text line </param>
         /// <param name="Delimiters"> strings to us as 
@@ -71,8 +71,11 @@ namespace Isidore.Load
         public static string[] Parse(string Line, string[] Delimiters = 
             null)
         {
+            // Split tries the delimiters in order at each position, so
+            // the two-character ones must come before "\n" or "\n\r"
+            // never matches
             string[] delimiters = Delimiters ?? 
-                new string[] { "\n", "\r\n", "\n\r" };
+                new string[] { "\r\n", "\n\r", "\n" };
             return Line.Split(delimiters, StringSplitOptions.None);
         }
     }

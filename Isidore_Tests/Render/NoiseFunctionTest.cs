@@ -462,7 +462,7 @@ namespace Isidore_Tests
             for (int idx = 0; idx < len; idx++)
             {
                 freq[idx] = Math.Pow(2, idx);
-                power[idx] = Math.Pow(2, -idx / 3);
+                power[idx] = Math.Pow(2, -idx / 3.0);
             }
             for (int idx = len; idx < totLen; idx++)
             {
@@ -494,7 +494,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) +
+            String matStr = Aids.ProjectDir(fname) +
                 "OutputData\\Render\\ProceduralTexture";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -527,7 +527,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "psFreq", freq);
             MatLab.Put(matlab, "psPower", power);
             MatLab.Put(matlab, "psData", psData);
-            resStr = matlab.Execute("NoiseFunctionCheck");
+            if (!Aids.MatlabScript(matlab, "NoiseFunctionCheck")) return false;
 
             //Console.WriteLine("\n Noise Function Check Passed");
 

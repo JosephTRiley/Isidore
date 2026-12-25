@@ -121,7 +121,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + 
+            String matStr = Aids.ProjectDir(fname) + 
                     "OutputData\\Render\\VolumeTrace";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -135,7 +135,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "volume1", volume1);
             matlab.PutWorkspaceData("pos0", "base", proj0.Pos0);
             matlab.PutWorkspaceData("pos1", "base", proj0.Pos1);
-            matlab.Execute("VolumeTraceVoxelCheck;");
+            if (!Aids.MatlabScript(matlab, "VolumeTraceVoxelCheck")) return false;
 
             return true;
         }

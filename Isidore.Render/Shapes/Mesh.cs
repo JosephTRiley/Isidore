@@ -67,10 +67,15 @@ namespace Isidore.Render
         private Vector[] normal;
 
         /// <summary>
-        /// Mesh octree
+        /// Mesh octree (Built when first used, as the GPU doesn't need it)
         /// </summary>
-        protected MeshOctree octree;
+        protected MeshOctree octree { get { return lazyOctree.Value; } }
+        private Lazy<MeshOctree> lazyOctree;
 
+        /// <summary>
+        /// Marks the GPU search in progress that includes this mesh
+        /// </summary>
+        internal object GpuPass;
 
         #endregion Fields & Properties
         #region Constructors
@@ -171,10 +176,10 @@ namespace Isidore.Render
             // Converts the vertice arrays to a vertex list
             localVertices = new Vertices();
             var vplen1 = vertexPositions.GetLength(1);
-            var vnlen = vertexNormals.GetLength(0);
-            var vnlen1 = vertexNormals.GetLength(1);
-            var vtlen = vertexUV.GetLength(0);
-            var vtlen1 = vertexUV.GetLength(1);
+            var vnlen = vertexNormals?.GetLength(0) ?? 0;
+            var vnlen1 = vertexNormals?.GetLength(1) ?? 0;
+            var vtlen = vertexUV?.GetLength(0) ?? 0;
+            var vtlen1 = vertexUV?.GetLength(1) ?? 0;
             for(int vidx = 0; vidx < vertexPositions.GetLength(0); vidx++)
             {
                 // Vertex position
@@ -243,8 +248,8 @@ namespace Isidore.Render
             }
 
             // Constructs Octree
-            octree = new MeshOctree(globalVertices, Facets, maxFacetPerOctBox,
-                maxOctreeDepth);
+            lazyOctree = new Lazy<MeshOctree>(() => new MeshOctree(
+                globalVertices, Facets, maxFacetPerOctBox, maxOctreeDepth));
         }
 
         /// <summary>
@@ -258,6 +263,16 @@ namespace Isidore.Render
             // If the shape isn't on, it should count as a miss
             if (!On)
                 return false;
+
+            // Uses the GPU's result if it has searched this mesh
+            if (GpuPass != null && ray.GpuPass == GpuPass)
+            {
+                if (ray.GpuHit?.Body != this ||
+                    ray.GpuHit.Travel >= ray.IntersectData.Travel)
+                    return false;
+                ray.IntersectData = ray.GpuHit;
+                return true;
+            }
 
             // Checks the bounding box intersect
             OctBoxIntersect bbData = octree.meshoctboxes[0].Intersect(ray);
@@ -294,90 +309,115 @@ namespace Isidore.Render
                     {
                         evaled[facetIdx] = true;
 
-                        // Returns intersect flag, travel, & barycentric UV
-                        Tuple<bool, double, double[]> fData = RayTriangleIntersect(ray,
-                            globalVertices[Facets[facetIdx][0]].Position,
-                            edge1[facetIdx], edge2[facetIdx],
-                            normal[facetIdx], intersectThreshold);
-
-                        // If there's no intersection, or if it's too near
-                        // or far, continues on with the next facet
-                        if (!fData.Item1 ||
-                            fData.Item2 >= ray.IntersectData.Travel ||
-                            fData.Item2 < ray.MinimumTravel)
-                            continue;
-
-                        // Determines if the intersect has an alpha tag
-                        // Sets to true by default
-                        bool alphaIn = true;
-                        double[] textureUV = new double[] { double.NaN, 
-                            double.NaN };
-                        // Calculates the texture UV (for Alpha testing)
-                        // (After checking if there are UV coordinates)
-                        if ((UseAlpha || CalculateUV) &&
-                            globalVertices[Facets[facetIdx][0]].UV != null &&
-                            globalVertices[Facets[facetIdx][1]].UV != null &&
-                            globalVertices[Facets[facetIdx][2]].UV != null)
+                        // Updates ray intersect data and marks this mesh as
+                        // intersected
+                        IntersectData iData = IntersectFacet(ray, facetIdx);
+                        if (iData != null)
                         {
-                            textureUV = baryInterpolate(fData.Item3,
-                                globalVertices[Facets[facetIdx][0]].UV,
-                                globalVertices[Facets[facetIdx][1]].UV,
-                                globalVertices[Facets[facetIdx][2]].UV);
-                            alphaIn = getAlpha(textureUV[0], textureUV[1]);
-                        }
-
-                        // Uses alpha value to trigger recording
-                        if (alphaIn)
-                        {
-                            // Propagation travel
-                            double travel = fData.Item2;
-
-                            // Intersect Point
-                            Point iPt = ray.Propagate(travel);
-
-                            // Normal
-                            Normal norm = new Normal();
-                            norm.Comp = baryInterpolate(fData.Item3,
-                                globalVertices[Facets[facetIdx][0]].Normal.Comp,
-                                globalVertices[Facets[facetIdx][1]].Normal.Comp,
-                                globalVertices[Facets[facetIdx][2]].Normal.Comp);
-
-                            // Cosine angle of incidence
-                            double cosAngInc = -ray.Dir.Dot(norm);
-
-                            // if back face intersection option is off then returns if negative
-                            if (!IntersectBackFaces && cosAngInc < 0)
-                                continue;
-
-                            // Bounds cosine angle to +/- 1
-                            cosAngInc = Math.Min(Math.Abs(cosAngInc), 1);
-
-                            // Shape specific data
-                            ShapeSpecificData sData = new ShapeSpecificData(
-                                norm, cosAngInc, textureUV[0], textureUV[1]);
-
-                            // Intersect Data
-                            IntersectData iData = new IntersectData(true,
-                                travel, iPt, this, sData);
-
-                            // Updates ray intersect data
                             ray.IntersectData = iData;
-
-                            // marks this mesh as intersected
                             intersected = true;
                         }
                     }
                 }
 
-                // If there has been an intersection, this 
-                // avoids tracing facets in boxes further away
-                if (intersected)
+                // If there has been an intersection nearer than the
+                // next box starts, no facet in a further box can be
+                // nearer, so this avoids tracing them. (A facet found
+                // in this box can be hit beyond it, so the next box
+                // must still be checked when it starts before the hit.)
+                if (intersected && (oIdx + 1 >= oData.Count ||
+                    ray.IntersectData.Travel <= oData[oIdx + 1].NearTravel))
                     break;
             }
 
             return intersected;
         }
         
+        /// <summary>
+        /// Evaluates the intersection of a ray with one facet
+        /// </summary>
+        /// <param name="ray"> Ray to evaluate for intersection </param>
+        /// <param name="facetIdx"> Index of the facet </param>
+        /// <returns> Intersect data, or null if the ray doesn't hit the
+        /// facet nearer than its current intersection </returns>
+        internal IntersectData IntersectFacet(RenderRay ray, int facetIdx)
+        {
+            // Returns intersect flag, travel, & barycentric UV
+            Tuple<bool, double, double[]> fData = RayTriangleIntersect(ray,
+                globalVertices[Facets[facetIdx][0]].Position,
+                edge1[facetIdx], edge2[facetIdx],
+                normal[facetIdx], intersectThreshold);
+
+            // If there's no intersection, or if it's too near
+            // or far, it doesn't count
+            if (!fData.Item1 ||
+                fData.Item2 >= ray.IntersectData.Travel ||
+                fData.Item2 < ray.MinimumTravel)
+                return null;
+
+            // Determines if the intersect has an alpha tag
+            // Sets to true by default
+            bool alphaIn = true;
+            double[] textureUV = new double[] { double.NaN,
+                double.NaN };
+            // Calculates the texture UV (for Alpha testing)
+            // (After checking if there are UV coordinates)
+            if ((UseAlpha || CalculateUV) &&
+                globalVertices[Facets[facetIdx][0]].UV != null &&
+                globalVertices[Facets[facetIdx][1]].UV != null &&
+                globalVertices[Facets[facetIdx][2]].UV != null)
+            {
+                textureUV = baryInterpolate(fData.Item3,
+                    globalVertices[Facets[facetIdx][0]].UV,
+                    globalVertices[Facets[facetIdx][1]].UV,
+                    globalVertices[Facets[facetIdx][2]].UV);
+                alphaIn = getAlpha(textureUV[0], textureUV[1]);
+            }
+
+            // Uses alpha value to trigger recording
+            if (alphaIn)
+            {
+                // Propagation travel
+                double travel = fData.Item2;
+
+                // Intersect Point
+                Point iPt = ray.Propagate(travel);
+
+                // Normal (interpolated from the vertex normals,
+                // or the facet's own normal when a vertex has
+                // none)
+                Normal norm0 = globalVertices[Facets[facetIdx][0]].Normal;
+                Normal norm1 = globalVertices[Facets[facetIdx][1]].Normal;
+                Normal norm2 = globalVertices[Facets[facetIdx][2]].Normal;
+                Normal norm = new Normal();
+                if (norm0 == null || norm1 == null || norm2 == null)
+                    norm.Comp = (double[])normal[facetIdx].Comp.Clone();
+                else
+                    norm.Comp = baryInterpolate(fData.Item3,
+                        norm0.Comp, norm1.Comp, norm2.Comp);
+                // (Interpolating unit normals shortens them)
+                norm = norm.CopyNormalize();
+
+                // Cosine angle of incidence
+                double cosAngInc = -ray.Dir.Dot(norm);
+
+                // if back face intersection option is off then returns if negative
+                if (!IntersectBackFaces && cosAngInc < 0)
+                    return null;
+
+                // Bounds cosine angle to +/- 1
+                cosAngInc = Math.Min(Math.Abs(cosAngInc), 1);
+
+                // Shape specific data
+                ShapeSpecificData sData = new ShapeSpecificData(
+                    norm, cosAngInc, textureUV[0], textureUV[1]);
+
+                // Intersect Data
+                return new IntersectData(true, travel, iPt, this, sData);
+            }
+            return null;
+        }
+
         /// <summary>
         /// Performs an interpolation using barycentric coordinates
         /// </summary>
@@ -504,7 +544,7 @@ namespace Isidore.Render
         /// transform </param>
         public void LocalTransform(Transform trans, bool inverse = false)
         {
-            localVertices.Transform(trans);
+            localVertices.Transform(trans, inverse);
         }
 
         /// <summary>
@@ -536,7 +576,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Shape CloneImp()
+        protected override Item CloneImp()
         {
             Mesh newCopy = (Mesh)MemberwiseClone();
 
@@ -565,23 +605,22 @@ namespace Isidore.Render
             //protected Vertices localVertices;
             copy.localVertices = localVertices.Clone();
 
+            // (The global members are null until AdvanceToTime is called)
+
             //protected Vertices globalVertices;
-            copy.globalVertices = globalVertices.Clone();
+            copy.globalVertices = globalVertices?.Clone();
 
             //public List<int[]> Facets;
             copy.Facets = Facets.Select(f => (int[])f.Clone()).ToList();
 
             //private Vector[] edge1;
-            copy.edge1 = edge1.Select(e => e.Clone()).ToArray();
+            copy.edge1 = edge1?.Select(e => e.Clone()).ToArray();
 
             //private Vector[] edge2;
-            copy.edge2 = edge2.Select(e => e.Clone()).ToArray();
+            copy.edge2 = edge2?.Select(e => e.Clone()).ToArray();
 
             //private Vector[] normal;
-            copy.normal = normal.Select(n => n.Clone()).ToArray();
-
-            //private MeshOctree octree;
-            copy.octree = octree.Clone();
+            copy.normal = normal?.Select(n => n.Clone()).ToArray();
     }
 
         #endregion Methods

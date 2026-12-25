@@ -26,19 +26,23 @@ namespace Isidore.Render
         protected Point center;
 
         /// <summary>
-        /// Sphere's center of radius at this time.
+        /// Sphere's center of radius at this time (The local center
+        /// until the first advance).
         /// If set, the point is cloned
         /// </summary>
         public Point Center
         {
-            // Returns the current
-            get { return sphere.Center; }
+            // Returns the current (or, before the first advance, a copy
+            // of the local one)
+            get { return (sphere == null) ? center.Clone() : sphere.Center; }
             // Updates the center and sphere  fields
             set
             {
                 center = value.Clone(); // Deep copy
                 // Could have done this manually, but this looks nice
-                AdvanceToTime(CurrentTime, true);
+                // (Only once this instance has been advanced)
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
@@ -91,11 +95,16 @@ namespace Isidore.Render
         /// </summary>
         public double Radius
         {
-            get { return radius.CurrentValue; }
-            set // Not sure if this makes sense
+            get { return double.IsNaN(radius.CurrentTime) ? radius.Values[0] : radius.CurrentValue; }
+            set
             {
-                double factor = value / radius.CurrentValue;
-                radius.Scale(factor);
+                double previous = Radius;
+                if (previous == 0)
+                    radius.Offset(value);
+                else
+                    radius.Scale(value / previous);
+                if (!double.IsNaN(CurrentTime))
+                    AdvanceToTime(CurrentTime, true);
             }
         }
 
@@ -211,10 +220,16 @@ namespace Isidore.Render
                         // Finds the intersect normal in lengths of radius
                         Vector Norm = (Vector)(intRay.Item3[idx] - sphere.Center);
                         Norm /= Radius;
-                        // V akin to latitude
-                        double v = Math.Acos(-Norm.Dot(Pole));
-                        // U analogous to longitude
-                        double u = (Math.Acos(Equator.Dot(Norm) / Math.Sin(v)) / (2.0 * Math.PI));
+                        // V akin to latitude (Rounding can take a cosine
+                        // just past +/-1, so the cosines are clamped)
+                        double v = Math.Acos(Math.Max(-1.0, Math.Min(1.0,
+                            -Norm.Dot(Pole))));
+                        // U analogous to longitude, which a pole doesn't
+                        // have (sin(v) = 0), so a quarter turn is used there
+                        double sinV = Math.Sin(v);
+                        double cosU = (sinV == 0) ? 0 : Equator.Dot(Norm) / sinV;
+                        double u = (Math.Acos(Math.Max(-1.0, Math.Min(1.0,
+                            cosU))) / (2.0 * Math.PI));
                         v /= Math.PI;
                         // Flip if the dot product of the intersect normal with the cross product of the pole and equator < 0
                         if (Pole.Cross(Equator).Dot(Norm) <= 0)
@@ -269,7 +284,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Shape CloneImp()
+        protected override Item CloneImp()
         {
             Sphere newCopy = (Sphere)MemberwiseClone();
 
@@ -296,7 +311,7 @@ namespace Isidore.Render
             DeepCopyOverride(ref baseCast);
 
             //protected Maths.Sphere sphere;
-            copy.sphere = sphere.Clone();
+            copy.sphere = sphere?.Clone();
 
             //protected Point center;
             copy.center = center.Clone();

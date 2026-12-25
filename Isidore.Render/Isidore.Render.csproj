@@ -85,6 +85,7 @@
     <Compile Include="Physical Properties\Length.cs" />
     <Compile Include="RayTracer\OBB.cs" />
     <Compile Include="RayTracer\BodySpecificData.cs" />
+    <Compile Include="RayTracer\GpuTracer.cs" />
     <Compile Include="RayTracer\OctBox.cs" />
     <Compile Include="Shapes\MeshOctree.cs" />
     <Compile Include="Shapes\MeshOctBox.cs" />

@@ -26,11 +26,11 @@ namespace Isidore_Tests
             Pxz.ReduceComponent(1);
 
             // Check
-            bool isGood1 = Operator.Equal(Pyz.Comp, new double[] { 9.0, 12.0 }).All(all => all = true);
+            bool isGood1 = Operator.Equal(Pyz.Comp, new double[] { 9.0, 12.0 }).All(all => all);
             if(isGood1)
-                isGood1 = Operator.Equal(Pxz.Comp, new double[] { -13.0, 12.0 }).All(all => all = true);
+                isGood1 = Operator.Equal(Pxz.Comp, new double[] { -13.0, 12.0 }).All(all => all);
             if (isGood1)
-                isGood1 = Operator.Equal(Pxy.Comp, new double[] { -13.0, 9.0 }).All(all => all = true);
+                isGood1 = Operator.Equal(Pxy.Comp, new double[] { -13.0, 9.0 }).All(all => all);
 
             if(isGood1)
                 Console.WriteLine("Point.ReduceComponent Succeeded");
@@ -50,13 +50,13 @@ namespace Isidore_Tests
             Transform pTrans = Transform.Perspective(-lim, lim, -lim, lim, near, 100.0);
             Point Pp = P1.CopyTransform(pTrans);
 
-            double[] truth1 = new double[] { 10.0 / 30.0, 20.0 / 30.0, 1.0 };
-            double[] truth2 = new double[] { (1/3)/lim, (2/3)/lim}; // Only comparing the first two values
-            double[] comp = new double[2];
-            Array.Copy(Pp.Comp, 0, comp, 0, 2);
-            bool isGood2 = Operator.Equal(Ppp.Comp, truth1).All(all => all = true);
-            if(isGood2)
-                isGood2 = Operator.Equal(comp, truth2).All(all => all = true);
+            // Only comparing the first two values (the third is the
+            // perspective depth), to rounding
+            double[] truth1 = new double[] { 10.0 / 30.0, 20.0 / 30.0 };
+            double[] truth2 = new double[] { (1.0/3)/lim, (2.0/3)/lim};
+            bool isGood2 = Enumerable.Range(0, 2).All(idx =>
+                Math.Abs(Ppp.Comp[idx] - truth1[idx]) < 1e-12 &&
+                Math.Abs(Pp.Comp[idx] - truth2[idx]) < 1e-12);
 
             if (isGood2)
                 Console.WriteLine("Point.Perspective Transforms Succeeded");
