@@ -137,6 +137,7 @@
     <Compile Include="Shapes\Plane.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="RayTracer\Scene.cs" />
+    <Compile Include="RayTracer\Lighting.cs" />
   </ItemGroup>
   <ItemGroup>
     <WCFMetadata Include="Service References\" />
