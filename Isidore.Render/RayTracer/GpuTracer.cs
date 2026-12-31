@@ -40,16 +40,31 @@ namespace Isidore.Render
         /// <param name="trees"> Ray trees to trace </param>
         /// <param name="multiCore"> Switch for using multiple cores </param>
         /// <returns> False if the GPU can't be used </returns>
-        [MethodImpl(MethodImplOptions.Synchronized)]
         public bool Search(Bodies bodies, RayTree[] trees, bool multiCore)
+        {
+            return Search(bodies, () => trees.Where(tree => tree.Open)
+                .Select(tree => tree.NextOpenRay()).ToArray(), multiCore);
+        }
+
+        /// <summary>
+        /// Finds the first mesh hit within each ray's travel bound. This
+        /// compacts the array in place when a facet rejects a hit.
+        /// </summary>
+        public bool Search(Bodies bodies, RenderRay[] rays, bool multiCore)
+        {
+            return Search(bodies, () => rays, multiCore);
+        }
+
+        // Avoid walking the projector's trees in scenes without meshes.
+        [MethodImpl(MethodImplOptions.Synchronized)]
+        private bool Search(Bodies bodies, Func<RenderRay[]> collect, bool multiCore)
         {
             try
             {
                 meshes = Meshes(bodies).ToList();
                 if (meshes.Count == 0)
                     return true;
-                RenderRay[] rays = trees.Where(tree => tree.Open)
-                    .Select(tree => tree.NextOpenRay()).ToArray();
+                RenderRay[] rays = collect();
                 var cores = new ParallelOptions
                 { MaxDegreeOfParallelism = multiCore ? -1 : 1 };
 
