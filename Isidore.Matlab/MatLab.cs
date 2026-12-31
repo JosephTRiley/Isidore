@@ -47,50 +47,90 @@ namespace Isidore.Matlab
             PutValue(matlab, name, val);
         }
 
-        // This is cool but needs more work, there's a problem in that
-        // the array has to be reshaped using
-        // arr = reshape(arr1, [ size(end:-1:1)]);
+        /// <summary>
+        /// Uploads a rectangular numeric array as doubles without transposing
+        /// any dimensions. A one-dimensional array becomes a column vector.
+        /// Fractional decimal values are rounded to double precision.
+        /// </summary>
+        /// <param name="matlab">MATLAB COM instance.</param>
+        /// <param name="name">Destination variable in the base workspace.</param>
+        /// <param name="value">Array of integers, floats, doubles or decimals.</param>
+        /// <exception cref="OverflowException">An integer cannot be represented
+        /// exactly as a double.</exception>
+        public static void Put2(MLApp.MLApp matlab, string name, Array value)
+        {
+            ValidateName(name);
+            if (value == null)
+                throw new ArgumentNullException(nameof(value));
+            Type element = value.GetType().GetElementType();
+            TypeCode code = Type.GetTypeCode(element);
+            if (element.IsEnum || code < TypeCode.SByte || code > TypeCode.Decimal)
+                throw new ArgumentException("Expected a rectangular numeric array.", nameof(value));
+            if (matlab == null)
+                throw new ArgumentNullException(nameof(matlab));
 
-        ///// <summary>
-        ///// Passes a variable to MatLab.  If the variable is an array, it 
-        ///// will be passed as type double
-        ///// </summary>
-        ///// <typeparam name="T"> Data type </typeparam>
-        ///// <param name="matlab"> MatLab COM instance </param>
-        ///// <param name="name"> Data variable name to use in 
-        ///// MatLab </param>
-        ///// <param name="val"> Variable to pass to MatLab </param>
-        //public static void Put2<T>(MLApp.MLApp matlab, string name, T val)
-        //{
-        //    Type vtype = val.GetType();
-        //    Type etype = vtype.GetElementType();
-        //    if(vtype.IsArray)
-        //    {
-        //        // Converts the array to an Array type
-        //        Array arr = val as Array;
+            int[] shape = new int[Math.Max(2, value.Rank)];
+            shape[1] = 1;
+            for (int axis = 0; axis < value.Rank; axis++)
+                shape[axis] = value.GetLength(axis);
+            string dimensions = string.Join(",", shape);
 
-        //        // Gets sizing information                    
-        //        int rank = arr.Rank;
-        //        int len = arr.Length;
-        //        int[] size = new int[rank];
-        //        for (int idx = 0; idx < rank; idx++)
-        //            size[idx] = arr.GetLength(idx);
+            // An empty COM array cannot reliably convey which axes are empty.
+            if (value.Length == 0)
+            {
+                ExecuteChecked(matlab, $"{name}=zeros([{dimensions}]);");
+                return;
+            }
 
-        //        // Converts the array to a 1-D double array
-        //        var arr1 = arr.Cast<double>().ToArray();
-        //        Array.Reverse(arr1); // Fixes problems rebuilding array
-        //        // Pushes to Matlab
-        //        matlab.PutWorkspaceData("arr1", "base", arr1);
+            // MATLAB reshape consumes the first index fastest. CLR array
+            // enumeration would vary the last index fastest instead.
+            var column = new double[value.Length, 1];
+            var indices = new int[value.Rank];
+            for (int axis = 0; axis < value.Rank; axis++)
+                indices[axis] = value.GetLowerBound(axis);
+            for (int i = 0; i < value.Length; i++)
+            {
+                object item = value.GetValue(indices);
+                if (code == TypeCode.Int64 || code == TypeCode.UInt64 || code == TypeCode.Decimal)
+                    CheckIntegerPrecision(Convert.ToDecimal(item));
+                column[i, 0] = Convert.ToDouble(item);
+                for (int axis = 0; axis < value.Rank; axis++)
+                {
+                    if (indices[axis] < value.GetUpperBound(axis))
+                    {
+                        indices[axis]++;
+                        break;
+                    }
+                    indices[axis] = value.GetLowerBound(axis);
+                }
+            }
 
-        //        // Reshapes array
-        //        var str = name +"=reshape(arr1,
-        //          [" + string.Join(",", size) + "]);";
-        //        matlab.Execute(str);
-        //        matlab.Execute("clear arr1;");
-        //    }
-        //    else
-        //        matlab.PutWorkspaceData(name, "base", val);
-        //}
+            string prefix = "isidorePut" + Guid.NewGuid().ToString("N");
+            try
+            {
+                Upload(matlab, prefix, column, temp =>
+                    $"{name}=reshape({temp},[{dimensions}]);");
+            }
+            finally
+            {
+                matlab.Execute($"clear {prefix}*;");
+            }
+        }
+
+        private static void CheckIntegerPrecision(decimal number)
+        {
+            // Beyond 2^53, exact integers must have enough trailing zero bits
+            // to fit the double significand. Still allow exact powers of two.
+            if (decimal.Truncate(number) != number)
+                return;
+            decimal magnitude = Math.Abs(number);
+            while (magnitude > 9007199254740992m)
+            {
+                if (magnitude % 2 != 0)
+                    throw new OverflowException($"Cannot represent {number} exactly as a MATLAB double.");
+                magnitude /= 2;
+            }
+        }
 
         /// <summary>
         /// Appends a data array to an existing array in MatLab, 

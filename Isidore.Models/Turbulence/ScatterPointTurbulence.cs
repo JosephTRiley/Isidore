@@ -17,6 +17,13 @@ namespace Isidore.Models
         #region  Fields & Properties
 
         /// <summary>
+        /// Process lists of samples in parallel. Defaults to false.
+        /// Each walk synchronizes its own timeline. Keep the model and
+        /// inputs fixed during sampling and use thread-safe noise functions.
+        /// </summary>
+        public bool UseMultiCores { get; set; }
+
+        /// <summary>
         /// The limiting distance a turbulence point influences a 
         /// point location 
         /// </summary>
@@ -76,6 +83,19 @@ namespace Isidore.Models
         #region Methods
 
         /// <summary>
+        /// Copies the turbulence points and their linked walks, preserving
+        /// shared references, and builds a search tree over the copies.
+        /// </summary>
+        public ScatterPointTurbulence Clone()
+        {
+            return new ScatterPointTurbulence(
+                ReferencePoint.CloneGraph(Pts), influenceRange, maxPtValues)
+            {
+                UseMultiCores = UseMultiCores
+            };
+        }
+
+        /// <summary>
         /// Retrieves the turbulence magnitude values
         /// at the given locations
         /// </summary>
@@ -85,13 +105,11 @@ namespace Isidore.Models
         public double[] GetVal(List<Point> pos, double now)
         {
             double[] val = new double[pos.Count];
-            for (int idx = 0; idx < pos.Count; idx++)
-                val[idx] = GetVal(pos[idx], now);
-            // This worked in C# but intermediately crashes in MATLAB
-            //Parallel.For(0, pos.Count, idx =>
-            //{
-            //    val[idx] = GetVal(pos[idx], now);
-            //});
+            if (UseMultiCores)
+                Parallel.For(0, val.Length, idx => val[idx] = GetVal(pos[idx], now));
+            else
+                for (int idx = 0; idx < val.Length; idx++)
+                    val[idx] = GetVal(pos[idx], now);
 
             return val;
         }
