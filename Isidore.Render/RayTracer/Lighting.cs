@@ -36,6 +36,8 @@ namespace Isidore.Render
             public IncidentData Sample;
             public Radiance Target;
             public double Contribution;
+            public Properties Receiver;
+            public GlassPath Path;
         }
 
         private void Shade(Projector projector)
@@ -59,7 +61,7 @@ namespace Isidore.Render
             }
         }
 
-        private static Surface Prepare(RayTree tree)
+        private Surface Prepare(RayTree tree)
         {
             // Only shade the ray propagated in this pass, before the tree closes it.
             if (!tree.Open) return null;
@@ -89,12 +91,14 @@ namespace Isidore.Render
             Vector normal = surface.SurfaceNormal;
             double view = normal.Dot(ray.Dir);
             if (view == 0) return null;
+            double diffuse = reflectance.MeanCoeff / surface.CosIncAng;
+            if (matte) radiance.Value = diffuse * FocusedIrradiance(ray);
             return new Surface
             {
                 Ray = ray, Radiance = radiance, Glossy = glossy,
                 Normal = view > 0 ? -1.0 * normal : normal,
                 Viewer = glossy == null ? null : -1.0 * ray.Dir.CopyNormalize(),
-                Diffuse = reflectance.MeanCoeff / surface.CosIncAng
+                Diffuse = diffuse
             };
         }
 
@@ -114,7 +118,7 @@ namespace Isidore.Render
             {
                 Ray = new RenderRay(ray.IntersectData.IntersectPt, toLight, ray.Time,
                     IntersectData: new IntersectData(false, sample.Travel)),
-                Target = surface.Radiance, Sample = sample,
+                Target = surface.Radiance, Sample = sample, Receiver = ray.Properties,
                 Contribution = coefficient * irradiance.Value * cosine
             };
         }
@@ -144,7 +148,7 @@ namespace Isidore.Render
                     }
                     Parallel.For(0, count, cores, i =>
                     {
-                        if (TraceShadow(shadows[i]))
+                        if (TraceShadow(ref shadows[i]))
                             shadows[i] = default(Shadow);
                     });
                 }
@@ -155,7 +159,7 @@ namespace Isidore.Render
             }
         }
 
-        private bool TraceShadow(Shadow shadow)
+        private bool TraceShadow(ref Shadow shadow)
         {
             RenderRay ray = shadow.Ray;
             double distance = shadow.Sample.Travel;
@@ -168,15 +172,20 @@ namespace Isidore.Render
             IntersectData hit = ray.IntersectData;
             if (!hit.Hit || hit.Travel >= distance)
             {
-                shadow.Sample.LOS = true;
-                shadow.Target.Value += shadow.Contribution;
+                double transmission = shadow.Path?.Transmission ?? 1;
+                shadow.Sample.LOS = transmission > 0;
+                shadow.Target.Value += shadow.Contribution * transmission;
                 return true;
             }
-            if (!hit.Owner.MaterialsAt(ray).OfType<Transparency>().Any())
+            var glass = hit.Owner.MaterialsAt(ray).OfType<Transparency>().FirstOrDefault();
+            if (glass == null || (glass.FocusLight && HasFocusMap(shadow.Sample.Source, hit.Body)))
             {
                 shadow.Sample.LOS = false;
                 return true;
             }
+
+            if (shadow.Path == null) shadow.Path = new GlassPath(shadow.Receiver, glass);
+            shadow.Path.Cross(ray, glass);
 
             // Keep distances relative to the original hit through every pane.
             ray.MinimumTravel = hit.Travel + 1e-6;

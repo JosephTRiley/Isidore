@@ -90,6 +90,9 @@
                 projector.AdvanceToTime(now, force);
             }
 
+            // Rebuild from the current geometry and materials on every frame.
+            CollectFocusedLight(now);
+
             // Checks if there are any bodies present, if not, skips the trace
             if (Bodies.Count == 0)
                 return;
@@ -111,21 +114,28 @@
         /// <returns> Intersection data tree array </returns>
         public void Render(ref Projector proj)
         {
-            // Finds the mesh facets hit first, which the meshes then use
-            if (UseGPU)
-                UseGPU = gpu.Search(Bodies, proj.rays, UseMultiCores);
-
-            // Accesses each surface's intersection application
-            // Lambda operations aren't permitted with references
-            for (int idx = 0; idx < Bodies.Count; idx++)
-                if(UseMultiCores)
-                    Bodies[idx].MultiCoreIntersect(ref proj);
-                else
-                    Bodies[idx].OneCoreIntersect(ref proj);
-            gpu.Release();
-
+            TraceIntersections(ref proj);
             Shade(proj);
             proj.UpdateRayTrees();
+        }
+
+        private void TraceIntersections(ref Projector proj)
+        {
+            try
+            {
+                if (UseGPU)
+                    UseGPU = gpu.Search(Bodies, proj.rays, UseMultiCores);
+                foreach (Body body in Bodies)
+                    if (UseMultiCores)
+                        body.MultiCoreIntersect(ref proj);
+                    else
+                        body.OneCoreIntersect(ref proj);
+            }
+            finally
+            {
+                // Release both camera and light passes before a shadow batch.
+                gpu.Release();
+            }
         }
 
         #endregion Methods

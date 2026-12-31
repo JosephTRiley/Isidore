@@ -121,6 +121,7 @@
     <Compile Include="Materials\Glossy.cs" />
     <Compile Include="Materials\MaterialMap.cs" />
     <Compile Include="Physical Properties\Irradiance.cs" />
+    <Compile Include="Physical Properties\LightFraction.cs" />
     <Compile Include="RayTracer\IntersectData.cs" />
     <Compile Include="RayTracer\RenderRay.cs" />
     <Compile Include="RayTracer\RayTree.cs" />
@@ -143,6 +144,8 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="RayTracer\Scene.cs" />
     <Compile Include="RayTracer\Lighting.cs" />
+    <Compile Include="RayTracer\GlassPath.cs" />
+    <Compile Include="RayTracer\FocusedLight.cs" />
   </ItemGroup>
   <ItemGroup>
     <WCFMetadata Include="Service References\" />
