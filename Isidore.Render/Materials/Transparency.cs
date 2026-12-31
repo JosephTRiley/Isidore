@@ -29,6 +29,9 @@ namespace Isidore.Render
         /// </summary>
         public bool CastReflectedRays { get; set; }
 
+        /// <summary>Trace point light through this sphere or closed mesh onto matte surfaces.</summary>
+        public bool FocusLight { get; set; }
+
         private double absorption;
         private double[] spectralAbsorption;
 

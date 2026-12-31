@@ -71,7 +71,7 @@ namespace Isidore.Render
             double viewCosine = -normal.Dot(ray.Dir);
             Vector viewer = glossy == null ? null : -1.0 * ray.Dir.CopyNormalize();
             Vector facing = viewCosine < 0 ? -1.0 * normal : normal;
-            double sum = 0;
+            double sum = matte ? diffuse * FocusedIrradiance(ray) : 0;
             foreach (Source source in Sources)
             {
                 if (!source.On) continue;
@@ -83,7 +83,7 @@ namespace Isidore.Render
                 if (lightCosine * viewCosine <= 0) continue;
                 var irradiance = sample.Properties.Find(p => p.GetType() == typeof(Irradiance)) as Irradiance;
                 if (irradiance == null) continue;
-                double transmission = ShadowTransmission(ray, toLight, sample.Travel);
+                double transmission = ShadowTransmission(ray, toLight, sample.Travel, source);
                 sample.LOS = transmission > 0;
                 if (!sample.LOS) continue;
                 double coefficient = glossy == null ? diffuse : glossy.Evaluate(facing, toLight, viewer);
@@ -92,7 +92,7 @@ namespace Isidore.Render
             return sum;
         }
 
-        private double ShadowTransmission(RenderRay ray, Vector toLight, double distance)
+        private double ShadowTransmission(RenderRay ray, Vector toLight, double distance, Source source)
         {
             GlassPath path = null;
             var shadow = new RenderRay(ray.IntersectData.IntersectPt, toLight, ray.Time,
@@ -107,7 +107,7 @@ namespace Isidore.Render
                 IntersectData hit = shadow.IntersectData;
                 if (!hit.Hit || hit.Travel >= distance) break;
                 var glass = hit.Owner.MaterialsAt(shadow).OfType<Transparency>().FirstOrDefault();
-                if (glass == null) return 0;
+                if (glass == null || (glass.FocusLight && HasFocusMap(source, hit.Body))) return 0;
                 if (path == null) path = new GlassPath(ray.Properties, glass);
                 path.Cross(shadow, glass);
 

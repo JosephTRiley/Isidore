@@ -81,6 +81,9 @@
             for (int idx = 0; idx < Projectors.Count; idx++)
                 Projectors[idx].AdvanceToTime(now, force);
 
+            // Rebuild from the current geometry and materials on every frame.
+            CollectFocusedLight(now);
+
             // Checks if there are any bodies present, if not, skips the trace
             if (Bodies.Count == 0)
                 return;
@@ -102,6 +105,13 @@
         /// <returns> Intersection data tree array </returns>
         public void Render(ref Projector proj)
         {
+            TraceIntersections(ref proj);
+            Shade(proj);
+            proj.UpdateRayTrees();
+        }
+
+        private void TraceIntersections(ref Projector proj)
+        {
             // Accesses each surface's intersection application
             // Lambda operations aren't permitted with references
             for (int idx = 0; idx < Bodies.Count; idx++)
@@ -109,10 +119,6 @@
                     Bodies[idx].MultiCoreIntersect(ref proj);
                 else
                     Bodies[idx].OneCoreIntersect(ref proj);
-
-
-            Shade(proj);
-            proj.UpdateRayTrees();
         }
 
         #endregion Methods
