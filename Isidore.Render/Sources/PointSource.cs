@@ -1,72 +1,69 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+using System;
 using Isidore.Maths;
 
-namespace Isidore.Render.LightSources
+namespace Isidore.Render
 {
-    /// <summary>
-    /// Represents a CGI point light source.
-    /// </summary>
-    public class PointSource :Source
+    /// <summary>An isotropic light with a local Position and a total flux in watts.</summary>
+    public class PointSource : Source
     {
-        // Inherited from Light
-        //Vector PointingDir { get; set; }
-        //Point Position { get; set; }
+        private double flux;
 
+        /// <summary>Total power emitted in all directions, in watts.</summary>
+        public double Flux
+        {
+            get { return flux; }
+            set
+            {
+                if (!(value >= 0) || double.IsInfinity(value))
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                flux = value;
+            }
+        }
 
-        /// <summary>
-        /// Point source pointing direction
-        /// </summary>
-        public Vector pointDir{get{return pointingDir;}}
+        /// <summary>Light position after the current transform.</summary>
+        public Point WorldPosition { get; private set; }
 
-
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        /// <param name="location"> point source location </param>
-        /// <param name="flux"> point source flux </param>
+        /// <summary>Creates an isotropic source at the supplied local position.</summary>
         public PointSource(Point location, double flux)
         {
-            this.Position = location;
-            this.Flux = flux;
-            this.On = true;
+            if (location == null) throw new ArgumentNullException(nameof(location));
+            Position = location.Clone();
+            WorldPosition = Position.Clone();
+            Flux = flux;
+        }
+
+        /// <inheritdoc/>
+        public override void AdvanceToTime(double now = 0, bool force = false)
+        {
+            base.AdvanceToTime(now, force);
+            WorldPosition = Position.CopyTransform(Local2World);
         }
 
         /// <summary>
-        /// Finds the source's incidence at a ray/object intersection
+        /// Returns the propagation direction and irradiance perpendicular to it.
+        /// Disabled or coincident sources have no incident sample.
         /// </summary>
-        /// <param name="Ray"> Ray containing intersection data </param>
-        /// <returns> Data pertaining to incident light </returns>
-        public override IncidentData Incident(RenderRay Ray)
+        public override IncidentData Incident(RenderRay ray)
         {
-            IncidentData intData = new IncidentData();
-            //Surfaces BlockSurfaces; // Add later
-            intData.light = this;
-            if (this.On)
-            {
-                intData.IncidentVec = new Vector(this.Position - Ray.IntersectData.IntersectPt);
-                intData.Dist = intData.IncidentVec.Mag();
-                intData.IncidentVec /= intData.Dist; // saves a sqrt operation
-                intData.Intensity = intensity;
-                intData.cosIncAng = -intData.IncidentVec.Dot(Ray.IntersectData.SurfaceNormal);
-                intData.cosCamAng = -intData.IncidentVec.Dot(Ray.Dir);
-            }
+            if (!On) return null;
+            Vector offset = (Vector)(ray.IntersectData.IntersectPt - WorldPosition);
+            double distance = offset.Mag();
+            if (!(distance > 0) || double.IsInfinity(distance)) return null;
 
-            return intData;
+            var sample = new IncidentData(true, distance, offset / distance, this);
+            sample.Properties.Add(new Irradiance(Flux / (4 * Math.PI * distance * distance), "W/m^2"));
+            return sample;
         }
 
-        /// <summary>
-        /// Transformation method
-        /// </summary>
-        /// <param name="trans"> Transformation instance </param>
-        /// <param name="inverse"> Switch for using the inverse transform </param>
-        public void Transform(Transform trans, bool inverse = false)
+        /// <inheritdoc/>
+        protected override void DeepCopyOverride(ref Item copy)
         {
-            Point newPoint = Position;
-            newPoint.Transform(trans, inverse);
-            Position = newPoint;
+            base.DeepCopyOverride(ref copy);
+            var light = (PointSource)copy;
+            light.Position = Position.Clone();
+            light.WorldPosition = WorldPosition.Clone();
+            light.Dir = Dir?.Clone();
+            light.Up = Up?.Clone();
         }
     }
 }
