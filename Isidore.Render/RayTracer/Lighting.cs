@@ -83,16 +83,18 @@ namespace Isidore.Render
                 if (lightCosine * viewCosine <= 0) continue;
                 var irradiance = sample.Properties.Find(p => p.GetType() == typeof(Irradiance)) as Irradiance;
                 if (irradiance == null) continue;
-                sample.LOS = Visible(ray, toLight, sample.Travel);
+                double transmission = ShadowTransmission(ray, toLight, sample.Travel);
+                sample.LOS = transmission > 0;
                 if (!sample.LOS) continue;
                 double coefficient = glossy == null ? diffuse : glossy.Evaluate(facing, toLight, viewer);
-                sum += coefficient * irradiance.Value * Math.Abs(lightCosine);
+                sum += coefficient * irradiance.Value * Math.Abs(lightCosine) * transmission;
             }
             return sum;
         }
 
-        private bool Visible(RenderRay ray, Vector toLight, double distance)
+        private double ShadowTransmission(RenderRay ray, Vector toLight, double distance)
         {
+            GlassPath path = null;
             var shadow = new RenderRay(ray.IntersectData.IntersectPt, toLight, ray.Time,
                 IntersectData: new IntersectData(false, distance));
             while (shadow.MinimumTravel < distance)
@@ -103,16 +105,17 @@ namespace Isidore.Render
                         shadow.IntersectData.Owner = shape;
 
                 IntersectData hit = shadow.IntersectData;
-                if (!hit.Hit || hit.Travel >= distance)
-                    return true;
-                if (!hit.Owner.MaterialsAt(shadow).OfType<Transparency>().Any())
-                    return false;
+                if (!hit.Hit || hit.Travel >= distance) break;
+                var glass = hit.Owner.MaterialsAt(shadow).OfType<Transparency>().FirstOrDefault();
+                if (glass == null) return 0;
+                if (path == null) path = new GlassPath();
+                path.Cross(shadow, glass);
 
                 // Keep distances relative to the original hit through every pane.
                 shadow.MinimumTravel = hit.Travel + 1e-6;
                 shadow.IntersectData = new IntersectData(false, distance);
             }
-            return true;
+            return path?.Transmission ?? 1;
         }
     }
 }
