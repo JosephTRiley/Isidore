@@ -95,6 +95,7 @@
     <Compile Include="Loader\Loader.cs" />
     <Compile Include="Loader\Rhino3D_Read.cs" />
     <Compile Include="Loader\OBJ_Read.cs" />
+    <Compile Include="Loader\TecplotTest.cs" />
     <Compile Include="Maths\ArrShuffle.cs" />
     <Compile Include="Maths\ArrInverse.cs" />
     <Compile Include="Maths\Arrs.cs" />
