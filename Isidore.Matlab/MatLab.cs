@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using Isidore.Maths;
 
@@ -295,6 +296,94 @@ namespace Isidore.Matlab
             {
                 try { matlab.Quit(); }
                 finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(matlab); }
+            }
+        }
+
+        /// <summary>
+        /// Collects one batch at a time and writes numbered MAT files in a
+        /// private MATLAB session. Each file contains only the dictionary entries.
+        /// Image volumes are saved in MATLAB row, column, frame order.
+        /// </summary>
+        /// <param name="basePath">File prefix, without the number or .mat extension.</param>
+        /// <param name="times">Frame times in playback order.</param>
+        /// <param name="batchSize">Maximum number of frames per file.</param>
+        /// <param name="collect">Returns named int or double vectors and volumes
+        /// for the given times.</param>
+        public static void SaveAnimation(string basePath, double[] times, int batchSize,
+            Func<double[], Dictionary<string, Array>> collect)
+        {
+            if (string.IsNullOrWhiteSpace(basePath) || string.IsNullOrEmpty(Path.GetFileName(basePath)))
+                throw new ArgumentException("Expected a file prefix.", nameof(basePath));
+            if (times == null) throw new ArgumentNullException(nameof(times));
+            if (batchSize <= 0) throw new ArgumentOutOfRangeException(nameof(batchSize));
+            if (collect == null) throw new ArgumentNullException(nameof(collect));
+            if (times.Length == 0) return;
+
+            string prefix = Path.GetFullPath(basePath);
+            var server = Type.GetTypeFromProgID("Matlab.Application.Single", true);
+            var matlab = (MLApp.MLApp)Activator.CreateInstance(server);
+            try
+            {
+                SaveBatches(matlab, prefix, times, batchSize, collect);
+            }
+            finally
+            {
+                try { matlab.Quit(); }
+                finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(matlab); }
+            }
+        }
+
+        private static void SaveBatches(MLApp.MLApp matlab, string prefix, double[] times,
+            int batchSize, Func<double[], Dictionary<string, Array>> collect)
+        {
+            int number = 1;
+            for (int start = 0; start < times.Length; number++)
+            {
+                int count = Math.Min(batchSize, times.Length - start);
+                var batch = new double[count];
+                Array.Copy(times, start, batch, 0, count);
+                SaveBatch(matlab, prefix + number + ".mat", collect(batch));
+                start += count;
+            }
+        }
+
+        private static void SaveBatch(MLApp.MLApp matlab, string fileName,
+            Dictionary<string, Array> arrays)
+        {
+            if (arrays == null || arrays.Count == 0)
+                throw new ArgumentException("Expected at least one animation variable.", nameof(arrays));
+            foreach (string name in arrays.Keys)
+                ValidateName(name);
+
+            // A temporary struct keeps user names from shadowing MATLAB functions
+            // and prevents unrelated workspace variables from entering the file.
+            string group = "isidoreBatch" + Guid.NewGuid().ToString("N");
+            string value = "isidoreData" + Guid.NewGuid().ToString("N");
+            try
+            {
+                ExecuteChecked(matlab, $"{group}=struct();");
+                foreach (var entry in arrays)
+                {
+                    string name = entry.Key;
+                    ExecuteChecked(matlab, $"if ~isvarname('{name}'), error('Invalid MATLAB variable name.'); end;");
+                    // Select the vector or volume overload before the array loses
+                    // its rank to the generic scalar overload.
+                    switch (entry.Value)
+                    {
+                        case double[] vector: Put<double>(matlab, value, vector); break;
+                        case int[] ids: Put<int>(matlab, value, ids); break;
+                        case double[,,] volume: Put<double>(matlab, value, volume); break;
+                        case int[,,] labels: Put<int>(matlab, value, labels); break;
+                        default: throw new ArgumentException($"Unsupported animation array '{name}'.", nameof(arrays));
+                    }
+                    ExecuteChecked(matlab, $"{group}.{name}={value}; clear {value};");
+                }
+                string path = fileName.Replace("'", "''");
+                ExecuteChecked(matlab, $"save('{path}','-struct','{group}');");
+            }
+            finally
+            {
+                matlab.Execute($"clear {group} {value};");
             }
         }
 
