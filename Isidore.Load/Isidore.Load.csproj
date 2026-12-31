@@ -73,6 +73,7 @@
     <Compile Include="LoadBitmap.cs" />
     <Compile Include="NAS\LoadNAS.cs" />
     <Compile Include="LoadOBJ.cs" />
+    <Compile Include="LoadRhino3D.cs" />
     <Compile Include="LoadText.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
