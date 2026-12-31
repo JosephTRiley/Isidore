@@ -89,6 +89,9 @@
     <Compile Include="CodingExamples\BitShifts.cs" />
     <Compile Include="CodingExamples\Castings.cs" />
     <Compile Include="CodingExamples\CodingExamples.cs" />
+    <Compile Include="ImgProcess\CannyTest.cs" />
+    <Compile Include="ImgProcess\ContourTest.cs" />
+    <Compile Include="ImgProcess\ImgProcessTests.cs" />
     <Compile Include="Loader\Loader.cs" />
     <Compile Include="Loader\Rhino3D_Read.cs" />
     <Compile Include="Loader\OBJ_Read.cs" />

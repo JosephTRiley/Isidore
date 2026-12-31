@@ -29,7 +29,9 @@ namespace Isidore_Tests
             // Maths Tests
             passed.Add(Maths.Run());
 
-            // Maths Tests
+            passed.Add(ImgProcessTests.Run());
+
+            // MATLAB tests
             passed.Add(MatlabTests.Run());
 
             // Loader Tests
