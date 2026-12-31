@@ -85,6 +85,13 @@ namespace Isidore.Render
             if (facetIndex == null)
                 facetIndex = Enumerable.Range(0, facets.Count).ToList();
 
+            // A rounded child center can exclude a triangle on the parent's
+            // outer face. Widen only the overlap tests, never the box used
+            // to subdivide again or the geometry tested against the ray.
+            var extents = new double[HalfLength.Length];
+            for (int i = 0; i < extents.Length; i++)
+                extents[i] = ConservativeExtent(CenterPoint.Comp[i], HalfLength[i]);
+
             // List of facet indices that overlap with this octbox
             List<int> list = new List<int>();
             // For each FacetIndex entry
@@ -93,7 +100,7 @@ namespace Isidore.Render
                 Point p0 = vertices[facets[facetIndex[idx]][0]].Position;
                 Point p1 = vertices[facets[facetIndex[idx]][1]].Position;
                 Point p2 = vertices[facets[facetIndex[idx]][2]].Position;
-                if (TriangleOverlap(p0, p1, p2))
+                if (TriangleOverlap(p0, p1, p2, extents))
                     list.Add(facetIndex[idx]);
             }
 
