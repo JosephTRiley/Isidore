@@ -86,13 +86,14 @@ namespace Isidore.Render
             // Sets projection local2world transform
             base.AdvanceToTime(now, force); 
 
-            // Constructs new ray tree array by clone copying the local ray
+            // All rays in this frame use the same projector transform.
+            Transform transform = Local2World;
             rays = new RayTree[raysLocal.Length];
             for (int idx = 0; idx < raysLocal.Length; idx++)
             {
                 // Copies ray tree
                 rays[idx] = new RayTree(
-                    raysLocal[idx].CopyTransform(Local2World));
+                    raysLocal[idx].CopyForFrame(transform));
                 // Sets tree depth limit
                 rays[idx].DepthLimit = RayTreeDepthLimit;
                 // Assigns ray initialization time
