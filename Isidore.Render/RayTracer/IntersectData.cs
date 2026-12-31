@@ -36,6 +36,9 @@ namespace Isidore.Render
         /// </summary>
         public Body Body;
 
+        /// <summary>Top-level shape that owns the struck part in Body.</summary>
+        public Shape Owner { get; internal set; }
+
         internal Transform HitTransform { get; set; }
 
         /// <summary>Local-to-world transform used to evaluate this hit.</summary>
@@ -78,6 +81,7 @@ namespace Isidore.Render
             Travel = travel;
             IntersectPt = intersectPt ?? Point.NaN();
             Body = body;
+            Owner = body as Shape;
             BodySpecificData = bodyData ?? new BodySpecificData();
         }
 
@@ -243,6 +247,7 @@ namespace Isidore.Render
             NewInst.Travel = Travel;
             NewInst.IntersectPt = IntersectPt.Clone();
             NewInst.Body = Body;
+            NewInst.Owner = Owner;
             NewInst.HitTransform = HitTransform;
             if (BodySpecificData != null)
                 NewInst.BodySpecificData = BodySpecificData.Clone();

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Isidore.Maths;
 
@@ -55,6 +56,9 @@ namespace Isidore.Render
             var reflectance = ray.IntersectData.GetProperty<Reflectance>() as Reflectance;
             if (reflectance == null || surface.CosIncAng == 0)
                 return 0;
+            var owner = ray.IntersectData.Owner;
+            if (owner == null || !owner.MaterialsAt(ray).OfType<Reflector>().Any())
+                return 0;
             double diffuse = reflectance.MeanCoeff / surface.CosIncAng;
             Vector normal = surface.SurfaceNormal;
             double viewCosine = -normal.Dot(ray.Dir);
@@ -69,10 +73,36 @@ namespace Isidore.Render
                 // Meshes store unsigned incidence angles. Use the actual directions.
                 if (lightCosine * viewCosine <= 0) continue;
                 var irradiance = sample.Properties.Find(p => p.GetType() == typeof(Irradiance)) as Irradiance;
-                if (irradiance != null)
+                if (irradiance == null) continue;
+                sample.LOS = Visible(ray, toLight, sample.Travel);
+                if (sample.LOS)
                     sum += diffuse * irradiance.Value * Math.Abs(lightCosine);
             }
             return sum;
+        }
+
+        private bool Visible(RenderRay ray, Vector toLight, double distance)
+        {
+            var shadow = new RenderRay(ray.IntersectData.IntersectPt, toLight, ray.Time,
+                IntersectData: new IntersectData(false, distance));
+            while (shadow.MinimumTravel < distance)
+            {
+                // Use geometry only. Applying materials would launch more rays.
+                foreach (Body body in Bodies)
+                    if (body is Shape shape && shape.On && shape.Intersect(ref shadow))
+                        shadow.IntersectData.Owner = shape;
+
+                IntersectData hit = shadow.IntersectData;
+                if (!hit.Hit || hit.Travel >= distance)
+                    return true;
+                if (!hit.Owner.MaterialsAt(shadow).OfType<Transparency>().Any())
+                    return false;
+
+                // Keep distances relative to the original hit through every pane.
+                shadow.MinimumTravel = hit.Travel + 1e-6;
+                shadow.IntersectData = new IntersectData(false, distance);
+            }
+            return true;
         }
     }
 }

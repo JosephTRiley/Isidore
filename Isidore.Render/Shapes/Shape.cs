@@ -73,6 +73,16 @@ namespace Isidore.Render
                     Materials[idx].Apply(ref ray);
         }
 
+        /// <summary>Enumerates the active materials at a hit without applying their effects.</summary>
+        public virtual IEnumerable<Material> MaterialsAt(RenderRay ray)
+        {
+            if (Materials == null) yield break;
+            foreach (MaterialStack stack in Materials)
+                foreach (Material material in stack)
+                    if (material.ActiveAt(ray))
+                        yield return material;
+        }
+
         /// <summary>
         /// Returns the alpha value (0,1) for a provided U,V coordinate.
         /// The alpha map determines whether a intersect is valid

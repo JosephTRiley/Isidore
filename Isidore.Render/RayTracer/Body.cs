@@ -90,7 +90,10 @@ namespace Isidore.Render
             // Checks material intersection and applies materials
             // Updates ray properties & casted rays
             if (intersect)
+            {
+                thisRay.IntersectData.Owner = this as Shape;
                 ApplyMaterials(ref thisRay);
+            }
 
             // Marks this ray as being propagated
             thisRay.Status = RayStatus.Propagated;
