@@ -76,6 +76,16 @@ namespace Isidore.Models
         #region Methods
 
         /// <summary>
+        /// Copies the turbulence points and their linked walks, preserving
+        /// shared references, and builds a search tree over the copies.
+        /// </summary>
+        public ScatterPointTurbulence Clone()
+        {
+            return new ScatterPointTurbulence(
+                ReferencePoint.CloneGraph(Pts), influenceRange, maxPtValues);
+        }
+
+        /// <summary>
         /// Retrieves the turbulence magnitude values
         /// at the given locations
         /// </summary>
