@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Linq;
 using Isidore.Maths;
 
 namespace Isidore.Render
@@ -27,6 +28,20 @@ namespace Isidore.Render
         /// Flag to cast a reflected ray in addition to the transmitted ray
         /// </summary>
         public bool CastReflectedRays { get; set; }
+
+        private double absorption;
+
+        /// <summary>Bulk absorption coefficient in inverse meters.</summary>
+        public double Absorption
+        {
+            get { return absorption; }
+            set
+            {
+                if (!(value >= 0) || double.IsInfinity(value))
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                absorption = value;
+            }
+        }
 
         #endregion Fields & Properties
         #region Constructors
@@ -59,160 +74,53 @@ namespace Isidore.Render
         /// <returns> Indicator for successful ray/material interaction </returns>
         public override bool ProcessIntersectData(ref RenderRay ray)
         {
-            // Checks that the specific data class is a Shape subclass
-            ShapeSpecificData sData = ray.IntersectData.BodySpecificData as
-                ShapeSpecificData;
-            // If not, "as" will return a null, so this returns unaltered
-            if (sData == null)
-                return false;
+            IntersectData hit = ray.IntersectData;
+            if (!(hit.BodySpecificData is ShapeSpecificData surface)) return false;
 
-            // This saves some typing
-            IntersectData iData = ray.IntersectData;
-
-            // indicates an interaction
-            bool interaction = false;
-
-            // Tags the refractive index and wavelength from properties
-            // Both will be replaced in the refractive rays
-            int nTag = -1; // Tags the refractive index location
-            int wTag = -1; // Tags the wavelength location
-            // Cycles through Properties list
-            for (int idx = 0; idx < ray.Properties.Count; idx++)
-                if (ray.Properties[idx].GetType() == typeof(RefractiveIndex))
-                    nTag = idx;
-                else if(ray.Properties[idx].GetType() == typeof(Wavelength))
-                    wTag = idx;
-
-            // Constructs the n1 refractive index 
-            RefractiveIndex N1 = new RefractiveIndex();
-            if (nTag > -1)
-                N1 = (RefractiveIndex)ray.Properties[nTag];
-            else if (wTag > -1)
+            var medium = ray.Properties.OfType<RefractiveIndex>().FirstOrDefault();
+            var spectrum = ray.Properties.OfType<Wavelength>().FirstOrDefault();
+            double[] wavelengths = spectrum?.Value ?? medium?.Wavelength ?? new double[] { 0 };
+            double cosine = -ray.Dir.Dot(surface.SurfaceNormal);
+            bool exiting = cosine < 0;
+            Vector normal = exiting ? -1.0 * surface.SurfaceNormal : surface.SurfaceNormal;
+            foreach (double wavelength in wavelengths)
             {
-                Wavelength thisWlen = (Wavelength)ray.Properties[wTag];
-                N1 = new RefractiveIndex(thisWlen.Value, 
-                    Maths.Distribution.Uniform(thisWlen.Value.Length, 1.0));
-            }
+                double glass = IndexAt(wavelength);
+                double n1 = exiting ? glass : medium == null ? 1 :
+                    Interpolate.Linear(wavelength, medium.Wavelength, medium.Coefficient);
+                double n2 = exiting ? 1 : glass;
+                var directions = Refraction(ray.Dir, normal, n1, n2);
+                double reflection = LightFraction.Fresnel(cosine, n1, n2);
+                double bulk = exiting ? Math.Exp(-Absorption * hit.Travel) : 1;
+                double time = ray.Time + n1 * hit.Travel / c;
 
-            // Extracts the wavelengths and refractive indices
-            double[] wlens = N1.Wavelength;
-            double[] n1 = N1.Coefficient;
-
-            // n2 material refractive index for every wavelength entry
-            double[] n2 = Interpolate.Linear(wlens, RefractiveIndex.Wavelength,
-                RefractiveIndex.Coefficient);
-
-            // Adds cast rays to Render
-            for (int idx = 0; idx < n1.Length; idx++)
-            {
-                // Updates the properties to include effects of the material
-                // Properties Clones
-                Properties reflectProp = ray.Properties.Clone();
-                Properties transmitProp = ray.Properties.Clone();
-
-                // Transmitted refractive index  for this wave
-                RefractiveIndex N2 = new RefractiveIndex(wlens[idx], n2[idx]);
-
-                // Wavelength being addressed
-                Wavelength wavelength = new Wavelength(wlens[idx]);
-
-                // Removes the refractive indices from the properties list 
-                // (Removed by type: removing by index would shift the
-                // index of the wavelength found after it)
-                if (nTag > -1)
-                {
-                    transmitProp.RemoveAll(p => p.GetType() == typeof(RefractiveIndex));
-                    reflectProp.RemoveAll(p => p.GetType() == typeof(RefractiveIndex));
-                }
-
-                // If there is a wavelength, removes it from the list 
-                // and adds a discrete wavelength
-                if(wTag > -1)
-                {
-                    // Removes full wavelength from the list
-                    transmitProp.RemoveAll(p => p.GetType() == typeof(Wavelength));
-                    reflectProp.RemoveAll(p => p.GetType() == typeof(Wavelength));
-
-                    // Adds this discrete wavelength
-                    transmitProp.Add(wavelength);
-                    reflectProp.Add(wavelength);
-                }
-
-                // Determines what material the ray is exiting/entering based
-                // on the cosine incidence angle
-                double mat1, mat2;
-                Vector surfNorm;
-                //double cosIncAng = sData.CosIncAng;
-                Normal dNorm = sData.SurfaceNormal;
-                Vector rDir = ray.Dir;
-
-                // Can't use the surface data cosIncAng since it's
-                // flipped of back face intersections
-                double cosIncAng = rDir.Dot(-1.0 * dNorm);
-
-                if (cosIncAng < 0)
-                {
-                    // Used for calculating transmission/reflection vectors
-                    mat1 = n2[idx];
-                    mat2 = 1;
-                    // Adds in the refractive indices for each ray
-                    transmitProp.Add(new RefractiveIndex(wlens[idx], 1.0));
-                    reflectProp.Add(N2);
-                    // Flips normal
-                    surfNorm = -1.0 * dNorm;
-                }
-                else
-                {
-                    // Used for calculating transmission/reflection vectors
-                    mat1 = n1[idx];
-                    mat2 = n2[idx];
-                    // Adds in the refractive indices for each ray
-                    transmitProp.Add(N2);
-                    reflectProp.Add(N1);
-                    surfNorm = dNorm;
-                }
-
-                // Reflection and transmission vectors
-                Tuple<Vector, Vector> rtVecs = Refraction(ray.Dir, surfNorm, mat1, mat2);
-
-                // Calculates the origin time
-                double startTime = ray.Time + n1[idx] * ray.IntersectData.Travel / c;
-
-                // Adds transmitted ray (If below the critical angle)
-                if (!double.IsNaN(rtVecs.Item1.Comp[0]))
-                {
-                    // Makes a new child ray
-                    RenderRay transmitRay = new RenderRay(
-                        ray.IntersectData.IntersectPt, rtVecs.Item1, 
-                        startTime, ray.Rank + 1, RayType.Transmitted,
-                        transmitProp);
-
-                    // Adds the render ray as the parent of the casted ray
-                    transmitRay.ParentRay = ray;
-
-                    // Adds the new transmitted ray
-                    ray.IntersectData.CastedRays.Add(transmitRay);
-                }
-
-                // Adds reflected ray (If specified)
+                if (!double.IsNaN(directions.Item1.Comp[0]))
+                    Cast(ray, directions.Item1, time, RayType.Transmitted,
+                        wavelength, n2, bulk * (1 - reflection));
                 if (CastReflectedRays)
-                {
-                    // Makes a new rays
-                    RenderRay reflectRay = new RenderRay(
-                        ray.IntersectData.IntersectPt, rtVecs.Item2,
-                        startTime, ray.Rank + 1, RayType.Reflected,
-                        reflectProp);
-
-                    // Adds the render ray as the parent of the casted ray
-                    reflectRay.ParentRay = ray;
-
-                    // Adds new reflected and transmitted rays
-                    ray.IntersectData.CastedRays.Add(reflectRay);
-                }
+                    Cast(ray, directions.Item2, time, RayType.Reflected,
+                        wavelength, n1, bulk * reflection);
             }
+            return true;
+        }
 
-            // returns interaction notification
-            return interaction;
+        internal double IndexAt(double wavelength)
+        {
+            return Interpolate.Linear(wavelength, RefractiveIndex.Wavelength,
+                RefractiveIndex.Coefficient);
+        }
+
+        private static void Cast(RenderRay parent, Vector direction, double time,
+            RayType type, double wavelength, double index, double factor)
+        {
+            var properties = parent.Properties.Clone();
+            properties.RemoveAll(p => p is RefractiveIndex || p is Wavelength);
+            properties.Add(new Wavelength(wavelength));
+            properties.Add(new RefractiveIndex(wavelength, index));
+            LightFraction.Scale(properties, factor);
+            var child = new RenderRay(parent.IntersectData.IntersectPt, direction,
+                time, parent.Rank + 1, type, properties) { ParentRay = parent };
+            parent.IntersectData.CastedRays.Add(child);
         }
 
         /// <summary>
