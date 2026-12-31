@@ -20,6 +20,13 @@ namespace Isidore.Models
         #region  Fields & Properties
 
         /// <summary>
+        /// Process lists of samples in parallel. Defaults to false.
+        /// Each walk synchronizes its own timeline. Keep the model and
+        /// inputs fixed during sampling and use thread-safe noise functions.
+        /// </summary>
+        public bool UseMultiCores { get; set; }
+
+        /// <summary>
         /// The list of turbulence points used in this scatter point
         /// turbulence
         /// </summary>
@@ -75,7 +82,10 @@ namespace Isidore.Models
         public ReferencePointTurbulence Clone()
         {
             return new ReferencePointTurbulence(
-                ReferencePoint.CloneGraph(RefPts), Polynomial.Clone());
+                ReferencePoint.CloneGraph(RefPts), Polynomial.Clone())
+            {
+                UseMultiCores = UseMultiCores
+            };
         }
 
         /// <summary>
@@ -88,13 +98,11 @@ namespace Isidore.Models
         public double[] GetVal(List<Point> pos, double now)
         {
             double[] val = new double[pos.Count];
-            for (int idx = 0; idx < pos.Count; idx++)
-                val[idx] = GetVal(pos[idx], now);
-            // This worked in C# but intermediately crashes in MATLAB
-            //Parallel.For(0, pos.Count, idx =>
-            //{
-            //    val[idx] = GetVal(pos[idx], now);
-            //});
+            if (UseMultiCores)
+                Parallel.For(0, val.Length, idx => val[idx] = GetVal(pos[idx], now));
+            else
+                for (int idx = 0; idx < val.Length; idx++)
+                    val[idx] = GetVal(pos[idx], now);
 
             return val;
         }
@@ -304,8 +312,11 @@ namespace Isidore.Models
         public RefPtTurbStruct[] GetStruct(List<Point> pos, double now)
         {
             RefPtTurbStruct[] val = new RefPtTurbStruct[pos.Count];
-            for (int idx = 0; idx < pos.Count; idx++)
-                val[idx] = GetStruct(pos[idx], now);
+            if (UseMultiCores)
+                Parallel.For(0, val.Length, idx => val[idx] = GetStruct(pos[idx], now));
+            else
+                for (int idx = 0; idx < val.Length; idx++)
+                    val[idx] = GetStruct(pos[idx], now);
 
             return val;
         }
