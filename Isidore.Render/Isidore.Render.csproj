@@ -117,6 +117,7 @@
     <Compile Include="Sources\PointSource.cs" />
     <Compile Include="Materials\Reflector.cs" />
     <Compile Include="Materials\Glossy.cs" />
+    <Compile Include="Materials\MaterialMap.cs" />
     <Compile Include="Physical Properties\Irradiance.cs" />
     <Compile Include="RayTracer\IntersectData.cs" />
     <Compile Include="RayTracer\RenderRay.cs" />

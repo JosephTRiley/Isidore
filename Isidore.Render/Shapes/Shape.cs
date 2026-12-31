@@ -78,9 +78,25 @@ namespace Isidore.Render
         {
             if (Materials == null) yield break;
             foreach (MaterialStack stack in Materials)
-                foreach (Material material in stack)
-                    if (material.ActiveAt(ray))
-                        yield return material;
+                foreach (Material material in ActiveMaterials(stack, ray))
+                    yield return material;
+        }
+
+        private static IEnumerable<Material> ActiveMaterials(MaterialStack stack, RenderRay ray)
+        {
+            foreach (Material material in stack)
+            {
+                if (!material.ActiveAt(ray)) continue;
+                if (material is MaterialMap map)
+                {
+                    MaterialStack selected = map.StackAt(ray);
+                    if (selected != null)
+                        foreach (Material layer in ActiveMaterials(selected, ray))
+                            yield return layer;
+                }
+                else
+                    yield return material;
+            }
         }
 
         /// <summary>
