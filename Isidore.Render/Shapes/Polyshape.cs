@@ -141,6 +141,8 @@ namespace Isidore.Render
                         intersect = true;
                 }
 
+            if (intersect)
+                ray.IntersectData.Owner = this;
             return intersect;
         }
 
@@ -151,13 +153,23 @@ namespace Isidore.Render
         /// <param name="ray"> Render ray instance </param>
         public override void ApplyMaterials(ref RenderRay ray)
         {
-            Shape shape = (Shape)ray.IntersectData.Body;
-            // Uses the intersected shape if it has materials
-            // Otherwise uses the polyshape
-            if (shape.Materials.Count > 0)
+            Shape shape = MaterialPart(ray);
+            if (shape != null)
                 shape.ApplyMaterials(ref ray);
             else
                 base.ApplyMaterials(ref ray);
+        }
+
+        private Shape MaterialPart(RenderRay ray)
+        {
+            var part = ray.IntersectData.Body as Shape;
+            return part != this && part?.Materials?.Count > 0 ? part : null;
+        }
+
+        /// <inheritdoc/>
+        public override System.Collections.Generic.IEnumerable<Material> MaterialsAt(RenderRay ray)
+        {
+            return MaterialPart(ray)?.MaterialsAt(ray) ?? base.MaterialsAt(ray);
         }
 
         /// <summary>

@@ -3,7 +3,7 @@
     /// <summary>
     /// Scene is used to layout out the scenario to be rendered.
     /// </summary>
-    public class Scene
+    public partial class Scene
     {
         #region Fields & Properties      
 
@@ -124,13 +124,8 @@
                     Bodies[idx].OneCoreIntersect(ref proj);
             gpu.Release();
 
-            // Updates the ray tree associated with each pixel
+            Shade(proj);
             proj.UpdateRayTrees();
-
-            // Shader
-            //for (int idx = 0; idx < Sources.Count; idx++)
-            //    if (Sources.Count > 0)
-            //    Shade(scene, ref iData);
         }
 
         #endregion Methods
