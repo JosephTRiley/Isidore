@@ -17,6 +17,13 @@ namespace Isidore.Render
         private double[] halfLengths;
         private Transform geometryTransform;
 
+        /// <summary>
+        /// Give each face its own cell in a 3 by 2 UV map. Columns follow
+        /// local x, y, z. Positive faces occupy the upper half (V >= 0.5).
+        /// The default maps each face over the whole texture.
+        /// </summary>
+        public bool UnwrapUV { get; set; }
+
         /// <summary>Center before applying the transform timeline.</summary>
         public Point LocalCenter
         {
@@ -155,6 +162,11 @@ namespace Isidore.Render
             double v = 0.5 + offset.Dot(axes[vertical]) / (2 * halfLengths[vertical]);
             u = Math.Max(0, Math.Min(1, u));
             v = Math.Max(0, Math.Min(1, v));
+            if (UnwrapUV)
+            {
+                u = (face + u) / 3;
+                v = (sign > 0 ? 1 + v : v) / 2;
+            }
             if (!getAlpha(u, v))
                 return false;
 
