@@ -80,6 +80,10 @@
             for (int idx = 0; idx < Bodies.Count; idx++)
                 Bodies[idx].AdvanceToTime(now, force);
 
+            // Advance source timelines even in a scene with no bodies.
+            for (int idx = 0; idx < Sources.Count; idx++)
+                Sources[idx].AdvanceToTime(now, force);
+
             // Sets all projectors to now
             //Projectors.ForEach(proj => proj.AdvanceToTime(now, force));
             // Used a for loop so I can step into the loop

@@ -207,47 +207,8 @@ namespace Isidore.Render
         public Point PerturbPoint(Point iPt, double unitDist, Vector segDir, 
             double time)
         {
-            // Calculates the total shift vector
-            Vector sVec = perturbNoise.shift + perturbVel * time;
-
-            // Finds the texture value associated with the shifted location
-            double perturbMag = perturbNoise.GetVal(iPt, sVec);
-
-            // Finds the perturbation offset vector
-            Vector perturbOffset = perturbMag * segDir;
-
-            // Scales the perturbation value based on its location 
-            // along in the vector
-            double unitPlace = unitPlacement(unitDist);
-
-            // Finds the perturbation offset vector
-            Vector smoothOffset = perturbOffset * unitPlace;
-
-            // Perturbed point
-            Point pPt = iPt + (Point)perturbOffset;
-
-            Point sPt = iPt + (Point)smoothOffset;
-
-            return pPt;
-
-            //// Calculates the total shift vector
-            //var sVec = perturbNoise.shift + perturbVel * time;
-
-            //// Finds the texture value associated with the shifted location
-            //var perturbVal = perturbNoise.GetVal(iPt, sVec);
-
-            //// Scales the perturbation value based on its location 
-            //// along in the vector
-            //var unitPlace = unitPlacement(unitDist);
-            //var perturbMag = perturbVal * unitPlace;
-
-            //// Finds the perturbation offset vector
-            //var perturbOffset = perturbMag * segDir;
-
-            //// Perturbed point
-            //var pPt = iPt + (Point)perturbOffset;
-
-            //return pPt; 
+            Vector offset = PerturbVector(iPt, segDir, time) * unitPlacement(unitDist);
+            return iPt + (Point)offset;
         }
 
         /// <summary>

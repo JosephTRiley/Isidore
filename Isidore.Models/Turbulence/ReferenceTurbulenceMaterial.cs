@@ -75,8 +75,7 @@ namespace Isidore.Models
             // Shallow copies from base
             ReferenceTurbulenceMaterial newCopy = (ReferenceTurbulenceMaterial)base.CloneImp();
 
-            // Can't really deep copy these turbulence cells yet
-            newCopy.ReferenceTurbulence = ReferenceTurbulence;
+            newCopy.ReferenceTurbulence = ReferenceTurbulence?.Clone();
 
             return newCopy;
         }
