@@ -84,11 +84,11 @@
             for (int idx = 0; idx < Sources.Count; idx++)
                 Sources[idx].AdvanceToTime(now, force);
 
-            // Sets all projectors to now
-            //Projectors.ForEach(proj => proj.AdvanceToTime(now, force));
-            // Used a for loop so I can step into the loop
-            for (int idx = 0; idx < Projectors.Count; idx++)
-                Projectors[idx].AdvanceToTime(now, force);
+            foreach (Projector projector in Projectors)
+            {
+                projector.UseMultiCores = UseMultiCores;
+                projector.AdvanceToTime(now, force);
+            }
 
             // Checks if there are any bodies present, if not, skips the trace
             if (Bodies.Count == 0)

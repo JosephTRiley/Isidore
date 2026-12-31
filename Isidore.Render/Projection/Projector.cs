@@ -1,5 +1,8 @@
 ﻿using System.Collections.Generic;
+using System;
+using System.Collections.Concurrent;
 using System.Linq;
+using System.Threading.Tasks;
 using Isidore.Maths;
 
 namespace Isidore.Render
@@ -21,7 +24,13 @@ namespace Isidore.Render
         /// <summary>
         /// Projection pixel rays in local projector space
         /// </summary>
-        protected internal RenderRay[] raysLocal;
+        protected internal RenderRay[] raysLocal = Array.Empty<RenderRay>();
+
+        /// <summary>
+        /// Build and update independent ray trees in parallel. A scene sets
+        /// this from its own UseMultiCores switch before advancing the projector.
+        /// </summary>
+        public bool UseMultiCores { get; set; }
 
         /// <summary>
         /// Projection pixel rays in world space.  Consider this true ray
@@ -86,18 +95,32 @@ namespace Isidore.Render
             // Sets projection local2world transform
             base.AdvanceToTime(now, force); 
 
-            // Constructs new ray tree array by clone copying the local ray
-            rays = new RayTree[raysLocal.Length];
-            for (int idx = 0; idx < raysLocal.Length; idx++)
+            // All rays in this frame use the same projector transform.
+            Transform transform = Local2World;
+            var local = raysLocal;
+            var frame = new RayTree[local.Length];
+            int limit = RayTreeDepthLimit;
+            ForEachRange(frame.Length, (start, end) =>
             {
-                // Copies ray tree
-                rays[idx] = new RayTree(
-                    raysLocal[idx].CopyTransform(Local2World));
-                // Sets tree depth limit
-                rays[idx].DepthLimit = RayTreeDepthLimit;
-                // Assigns ray initialization time
-                rays[idx].rays[0].Time = now;
-            }
+                for (int idx = start; idx < end; idx++)
+                {
+                    RenderRay ray = local[idx].CopyForFrame(transform);
+                    ray.Time = now;
+                    frame[idx] = new RayTree(ray) { DepthLimit = limit };
+                }
+            });
+            rays = frame;
+        }
+
+        private void ForEachRange(int count, Action<int, int> work)
+        {
+            if (count == 0)
+                return;
+            if (UseMultiCores && count > 1)
+                Parallel.ForEach(Partitioner.Create(0, count),
+                    range => work(range.Item1, range.Item2));
+            else
+                work(0, count);
         }
 
         /// <summary>
@@ -151,8 +174,12 @@ namespace Isidore.Render
         /// </summary>
         public void UpdateRayTrees()
         {
-            foreach (RayTree rayTree in rays)
-                rayTree.Update();
+            var frame = rays;
+            ForEachRange(frame.Length, (start, end) =>
+            {
+                for (int idx = start; idx < end; idx++)
+                    frame[idx].Update();
+            });
         }
 
         /// <summary>
