@@ -9,6 +9,18 @@ namespace Isidore_Tests
     {
         static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--stained-glass")
+            {
+                if (Array.Exists(args, a => a != "--stained-glass" && a != "--gpu" && a != "--preview"))
+                {
+                    Console.Error.WriteLine("Usage: Isidore_Test --stained-glass [--gpu] [--preview]");
+                    Environment.ExitCode = 2;
+                    return;
+                }
+                Environment.ExitCode = StainedGlassTest.Run(Array.IndexOf(args, "--gpu") >= 0,
+                    Array.IndexOf(args, "--preview") >= 0) ? 0 : 1;
+                return;
+            }
             
             // Closes any open MatLab figure windows
             MLApp.MLApp matlab = new MLApp.MLApp();

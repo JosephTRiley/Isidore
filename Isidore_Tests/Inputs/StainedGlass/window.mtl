@@ -1,0 +1,98 @@
+newmtl honey
+Kd 0.9300 0.1700 0.0080
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl gold
+Kd 0.9800 0.5100 0.0320
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl ruby
+Kd 0.7200 0.0080 0.0220
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl pearl
+Kd 0.9400 0.7800 0.5000
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl violet
+Kd 0.2700 0.0220 0.5700
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl ice
+Kd 0.0150 0.5000 0.9200
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl jade
+Kd 0.0080 0.5600 0.2300
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl cobalt
+Kd 0.0120 0.0720 0.7400
+d 0.65
+Ni 1.52
+illum 4
+
+newmtl lead
+Kd 0.0600 0.0400 0.0300
+
+newmtl bronze
+Kd 0.0600 0.0400 0.0300
+
+newmtl brass
+Kd 0.0600 0.0400 0.0300
+
+newmtl trim
+Kd 0.2800 0.2300 0.1900
+
+newmtl arch0
+Kd 0.2800 0.2300 0.1900
+
+newmtl arch1
+Kd 0.2800 0.2300 0.1900
+
+newmtl arch2
+Kd 0.2800 0.2300 0.1900
+
+newmtl mortar
+Kd 0.0600 0.0400 0.0300
+
+newmtl wall0
+Kd 0.2800 0.2300 0.1900
+
+newmtl wall1
+Kd 0.2800 0.2300 0.1900
+
+newmtl wall3
+Kd 0.2800 0.2300 0.1900
+
+newmtl wall2
+Kd 0.2800 0.2300 0.1900
+
+newmtl grout
+Kd 0.0600 0.0400 0.0300
+
+newmtl floor0
+Kd 0.1800 0.1600 0.1400
+
+newmtl floor1
+Kd 0.1800 0.1600 0.1400
+
+newmtl floor2
+Kd 0.1800 0.1600 0.1400
+
+newmtl floor3
+Kd 0.1800 0.1600 0.1400
