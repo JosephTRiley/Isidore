@@ -30,6 +30,23 @@ namespace Isidore.Render
         public bool CastReflectedRays { get; set; }
 
         private double absorption;
+        private double[] spectralAbsorption;
+
+        /// <summary>
+        /// Optional inverse-meter coefficients on the refractive index grid,
+        /// overriding Absorption. Assign null to return to scalar absorption.
+        /// </summary>
+        public double[] SpectralAbsorption
+        {
+            get { return spectralAbsorption; }
+            set
+            {
+                if (value != null && (value.Length != RefractiveIndex.Wavelength.Length ||
+                    value.Any(a => !(a >= 0) || double.IsInfinity(a))))
+                    throw new ArgumentException("Supply one finite nonnegative absorption per wavelength.");
+                spectralAbsorption = (double[])value?.Clone();
+            }
+        }
 
         /// <summary>Bulk absorption coefficient in inverse meters.</summary>
         public double Absorption
@@ -78,8 +95,7 @@ namespace Isidore.Render
             if (!(hit.BodySpecificData is ShapeSpecificData surface)) return false;
 
             var medium = ray.Properties.OfType<RefractiveIndex>().FirstOrDefault();
-            var spectrum = ray.Properties.OfType<Wavelength>().FirstOrDefault();
-            double[] wavelengths = spectrum?.Value ?? medium?.Wavelength ?? new double[] { 0 };
+            double[] wavelengths = Wavelengths(ray.Properties);
             double cosine = -ray.Dir.Dot(surface.SurfaceNormal);
             bool exiting = cosine < 0;
             Vector normal = exiting ? -1.0 * surface.SurfaceNormal : surface.SurfaceNormal;
@@ -91,17 +107,35 @@ namespace Isidore.Render
                 double n2 = exiting ? 1 : glass;
                 var directions = Refraction(ray.Dir, normal, n1, n2);
                 double reflection = LightFraction.Fresnel(cosine, n1, n2);
-                double bulk = exiting ? Math.Exp(-Absorption * hit.Travel) : 1;
+                double bulk = exiting ? Math.Exp(-AbsorptionAt(wavelength) * hit.Travel) : 1;
                 double time = ray.Time + n1 * hit.Travel / c;
 
                 if (!double.IsNaN(directions.Item1.Comp[0]))
                     Cast(ray, directions.Item1, time, RayType.Transmitted,
-                        wavelength, n2, bulk * (1 - reflection));
+                        wavelength, n2, bulk * (1 - reflection), wavelengths.Length);
                 if (CastReflectedRays)
                     Cast(ray, directions.Item2, time, RayType.Reflected,
-                        wavelength, n1, bulk * reflection);
+                        wavelength, n1, bulk * reflection, wavelengths.Length);
             }
             return true;
+        }
+
+        internal double[] Wavelengths(Properties properties)
+        {
+            var grid = properties.OfType<Wavelength>().FirstOrDefault()?.Value ??
+                properties.OfType<SpectralIrradiance>().FirstOrDefault()?.Wavelength ??
+                properties.OfType<RefractiveIndex>().FirstOrDefault()?.Wavelength;
+            // Zero is the conventional placeholder for an unspecified wavelength.
+            return grid == null || (grid.Length == 1 && grid[0] == 0)
+                ? RefractiveIndex.Wavelength : grid;
+        }
+
+        internal double AbsorptionAt(double wavelength)
+        {
+            if (spectralAbsorption == null) return Absorption;
+            if (spectralAbsorption.Length != RefractiveIndex.Wavelength.Length)
+                throw new InvalidOperationException("Absorption and refractive index grids must agree.");
+            return Interpolate.Linear(wavelength, RefractiveIndex.Wavelength, spectralAbsorption);
         }
 
         internal double IndexAt(double wavelength)
@@ -111,13 +145,19 @@ namespace Isidore.Render
         }
 
         private static void Cast(RenderRay parent, Vector direction, double time,
-            RayType type, double wavelength, double index, double factor)
+            RayType type, double wavelength, double index, double factor, int channels)
         {
             var properties = parent.Properties.Clone();
             properties.RemoveAll(p => p is RefractiveIndex || p is Wavelength);
             properties.Add(new Wavelength(wavelength));
             properties.Add(new RefractiveIndex(wavelength, index));
-            LightFraction.Scale(properties, factor);
+            var energy = properties.OfType<SpectralIrradiance>().FirstOrDefault();
+            if (energy != null)
+            {
+                double sample = Interpolate.Linear(wavelength, energy.Wavelength, energy.Irradiance);
+                energy.Value = new Spectrum<double, double>(new[] { wavelength }, new[] { sample });
+            }
+            LightFraction.Scale(properties, factor, channels: channels);
             var child = new RenderRay(parent.IntersectData.IntersectPt, direction,
                 time, parent.Rank + 1, type, properties) { ParentRay = parent };
             parent.IntersectData.CastedRays.Add(child);
@@ -174,6 +214,7 @@ namespace Isidore.Render
             // Deep-copies all data this is referenced by default
             if (RefractiveIndex != null)
                 newCopy.RefractiveIndex = RefractiveIndex.Clone();
+            newCopy.spectralAbsorption = (double[])spectralAbsorption?.Clone();
 
             return newCopy;
         }

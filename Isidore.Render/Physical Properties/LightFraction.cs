@@ -10,6 +10,9 @@ namespace Isidore.Render
         /// <summary>Dimensionless throughput of this path.</summary>
         public double Value { get; private set; }
 
+        // Keep spectral averaging separate from the physical loss at an interface.
+        internal double Weight { get; private set; } = 1;
+
         /// <summary>Creates a path fraction, initially one for an unattenuated ray.</summary>
         public LightFraction(double value = 1)
         {
@@ -24,11 +27,13 @@ namespace Isidore.Render
         }
 
         // Scale only the cloned child properties, never the incoming ray.
-        internal static void Scale(Properties properties, double factor, Reflectance mirror = null)
+        internal static void Scale(Properties properties, double factor,
+            Reflectance mirror = null, int channels = 1)
         {
-            double value = Of(properties) * factor;
+            var incoming = properties.OfType<LightFraction>().FirstOrDefault();
             properties.RemoveAll(p => p is LightFraction);
-            properties.Add(new LightFraction(value));
+            properties.Add(new LightFraction((incoming?.Value ?? 1) * factor)
+                { Weight = (incoming?.Weight ?? 1) / channels });
             foreach (Property p in properties)
                 if (p is SpectralIrradiance spectrum)
                 {
@@ -53,13 +58,19 @@ namespace Isidore.Render
             return (s * s + p * p) / 2;
         }
 
-        /// <summary>Sum the path-weighted contributions without changing local hit radiance.</summary>
+        internal static double Weighted(Properties properties)
+        {
+            var fraction = properties.OfType<LightFraction>().FirstOrDefault();
+            return fraction == null ? 1 : fraction.Value * fraction.Weight;
+        }
+
+        /// <summary>Sum the paths and average equal-weight channels without changing local radiance.</summary>
         public static double CameraRadiance(RayTree tree)
         {
             double result = 0;
             foreach (RenderRay ray in tree.Rays)
                 if (ray.IntersectData.GetProperty<Radiance>() is Radiance local)
-                    result += Of(ray.Properties) * local.Value;
+                    result += Weighted(ray.Properties) * local.Value;
             return result;
         }
     }

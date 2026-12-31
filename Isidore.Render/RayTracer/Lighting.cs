@@ -108,7 +108,7 @@ namespace Isidore.Render
                 if (!hit.Hit || hit.Travel >= distance) break;
                 var glass = hit.Owner.MaterialsAt(shadow).OfType<Transparency>().FirstOrDefault();
                 if (glass == null) return 0;
-                if (path == null) path = new GlassPath();
+                if (path == null) path = new GlassPath(ray.Properties, glass);
                 path.Cross(shadow, glass);
 
                 // Keep distances relative to the original hit through every pane.
