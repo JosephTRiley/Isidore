@@ -57,11 +57,20 @@ namespace Isidore.Render
             if (reflectance == null || surface.CosIncAng == 0)
                 return 0;
             var owner = ray.IntersectData.Owner;
-            if (owner == null || !owner.MaterialsAt(ray).OfType<Reflector>().Any())
-                return 0;
+            if (owner == null) return 0;
+            Glossy glossy = null;
+            bool matte = false;
+            foreach (Material material in owner.MaterialsAt(ray))
+            {
+                if (material is Glossy finish) glossy = finish;
+                if (material is Reflector) matte = true;
+            }
+            if (glossy == null && !matte) return 0;
             double diffuse = reflectance.MeanCoeff / surface.CosIncAng;
             Vector normal = surface.SurfaceNormal;
             double viewCosine = -normal.Dot(ray.Dir);
+            Vector viewer = glossy == null ? null : -1.0 * ray.Dir.CopyNormalize();
+            Vector facing = viewCosine < 0 ? -1.0 * normal : normal;
             double sum = 0;
             foreach (Source source in Sources)
             {
@@ -75,8 +84,9 @@ namespace Isidore.Render
                 var irradiance = sample.Properties.Find(p => p.GetType() == typeof(Irradiance)) as Irradiance;
                 if (irradiance == null) continue;
                 sample.LOS = Visible(ray, toLight, sample.Travel);
-                if (sample.LOS)
-                    sum += diffuse * irradiance.Value * Math.Abs(lightCosine);
+                if (!sample.LOS) continue;
+                double coefficient = glossy == null ? diffuse : glossy.Evaluate(facing, toLight, viewer);
+                sum += coefficient * irradiance.Value * Math.Abs(lightCosine);
             }
             return sum;
         }
