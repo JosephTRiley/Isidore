@@ -38,6 +38,8 @@ namespace Isidore_Tests
 
             // Octree Test
             passed.Add(OctreeTraceTest.Run());
+            passed.Add(OBBTest.Run());
+            passed.Add(OPDTest.Run());
 
             // Surface Tests
             passed.Add(MaterialTest.Run());
