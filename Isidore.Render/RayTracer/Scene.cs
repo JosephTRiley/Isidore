@@ -3,7 +3,7 @@
     /// <summary>
     /// Scene is used to layout out the scenario to be rendered.
     /// </summary>
-    public class Scene
+    public partial class Scene
     {
         #region Fields & Properties      
 
@@ -33,6 +33,15 @@
         /// Signals whether to use multiple cores
         /// </summary>
         public bool UseMultiCores { get; set; } = true;
+
+        /// <summary>
+        /// Signals whether to search meshes on the GPU when the job is large
+        /// enough to gain from it. This turns itself off, leaving the search
+        /// to the CPU, if there is no GPU with double precision OpenCL or if
+        /// it fails.
+        /// </summary>
+        public bool UseGPU { get; set; } = true;
+        private readonly GpuTracer gpu = new GpuTracer();
 
 
         #endregion Fields & Properties
@@ -71,6 +80,10 @@
             for (int idx = 0; idx < Bodies.Count; idx++)
                 Bodies[idx].AdvanceToTime(now, force);
 
+            // Advance source timelines even in a scene with no bodies.
+            for (int idx = 0; idx < Sources.Count; idx++)
+                Sources[idx].AdvanceToTime(now, force);
+
             // Sets all projectors to now
             //Projectors.ForEach(proj => proj.AdvanceToTime(now, force));
             // Used a for loop so I can step into the loop
@@ -98,6 +111,10 @@
         /// <returns> Intersection data tree array </returns>
         public void Render(ref Projector proj)
         {
+            // Finds the mesh facets hit first, which the meshes then use
+            if (UseGPU)
+                UseGPU = gpu.Search(Bodies, proj.rays, UseMultiCores);
+
             // Accesses each surface's intersection application
             // Lambda operations aren't permitted with references
             for (int idx = 0; idx < Bodies.Count; idx++)
@@ -105,15 +122,10 @@
                     Bodies[idx].MultiCoreIntersect(ref proj);
                 else
                     Bodies[idx].OneCoreIntersect(ref proj);
+            gpu.Release();
 
-
-            // Updates the ray tree associated with each pixel
+            Shade(proj);
             proj.UpdateRayTrees();
-
-            // Shader
-            //for (int idx = 0; idx < Sources.Count; idx++)
-            //    if (Sources.Count > 0)
-            //    Shade(scene, ref iData);
         }
 
         #endregion Methods
