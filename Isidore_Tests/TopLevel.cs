@@ -11,14 +11,24 @@ namespace Isidore_Tests
         {
             if (args.Length > 0 && args[0] == "--stained-glass")
             {
-                if (Array.Exists(args, a => a != "--stained-glass" && a != "--gpu" && a != "--preview"))
+                bool gpu = false;
+                var image = StainedGlassTest.ImageMode.None;
+                for (int i = 1; i < args.Length; i++)
                 {
-                    Console.Error.WriteLine("Usage: Isidore_Test --stained-glass [--gpu] [--preview]");
-                    Environment.ExitCode = 2;
-                    return;
+                    if (args[i] == "--gpu" && !gpu)
+                        gpu = true;
+                    else if (args[i] == "--preview" && image == StainedGlassTest.ImageMode.None)
+                        image = StainedGlassTest.ImageMode.Preview;
+                    else if (args[i] == "--full" && image == StainedGlassTest.ImageMode.None)
+                        image = StainedGlassTest.ImageMode.Full;
+                    else
+                    {
+                        Console.Error.WriteLine("Usage: Isidore_Test --stained-glass [--gpu] [--preview | --full]");
+                        Environment.ExitCode = 2;
+                        return;
+                    }
                 }
-                Environment.ExitCode = StainedGlassTest.Run(Array.IndexOf(args, "--gpu") >= 0,
-                    Array.IndexOf(args, "--preview") >= 0) ? 0 : 1;
+                Environment.ExitCode = StainedGlassTest.Run(gpu, image) ? 0 : 1;
                 return;
             }
             
