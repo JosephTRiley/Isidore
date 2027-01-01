@@ -118,7 +118,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "pDataJit", pDataJit);
             MatLab.Put(matlab, "gradient", pnf.Gradient);
             MatLab.Put(matlab, "jitter", pnf.Jitter);
-            resStr = matlab.Execute("PerlinNoiseFunctionCheck");
+            if (!Aids.MatlabScript(matlab, "PerlinNoiseFunctionCheck")) return false;
 
             Console.WriteLine("\n Perlin Noise Check Passed");
 

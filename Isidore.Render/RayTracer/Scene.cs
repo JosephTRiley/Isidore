@@ -34,6 +34,15 @@
         /// </summary>
         public bool UseMultiCores { get; set; } = true;
 
+        /// <summary>
+        /// Signals whether to search meshes on the GPU when the job is large
+        /// enough to gain from it. This turns itself off, leaving the search
+        /// to the CPU, if there is no GPU with double precision OpenCL or if
+        /// it fails.
+        /// </summary>
+        public bool UseGPU { get; set; } = true;
+        private readonly GpuTracer gpu = new GpuTracer();
+
 
         #endregion Fields & Properties
         #region Constructors
@@ -71,11 +80,15 @@
             for (int idx = 0; idx < Bodies.Count; idx++)
                 Bodies[idx].AdvanceToTime(now, force);
 
-            // Sets all projectors to now
-            //Projectors.ForEach(proj => proj.AdvanceToTime(now, force));
-            // Used a for loop so I can step into the loop
-            for (int idx = 0; idx < Projectors.Count; idx++)
-                Projectors[idx].AdvanceToTime(now, force);
+            // Advance source timelines even in a scene with no bodies.
+            for (int idx = 0; idx < Sources.Count; idx++)
+                Sources[idx].AdvanceToTime(now, force);
+
+            foreach (Projector projector in Projectors)
+            {
+                projector.UseMultiCores = UseMultiCores;
+                projector.AdvanceToTime(now, force);
+            }
 
             // Checks if there are any bodies present, if not, skips the trace
             if (Bodies.Count == 0)
@@ -98,6 +111,10 @@
         /// <returns> Intersection data tree array </returns>
         public void Render(ref Projector proj)
         {
+            // Finds the mesh facets hit first, which the meshes then use
+            if (UseGPU)
+                UseGPU = gpu.Search(Bodies, proj.rays, UseMultiCores);
+
             // Accesses each surface's intersection application
             // Lambda operations aren't permitted with references
             for (int idx = 0; idx < Bodies.Count; idx++)
@@ -105,7 +122,7 @@
                     Bodies[idx].MultiCoreIntersect(ref proj);
                 else
                     Bodies[idx].OneCoreIntersect(ref proj);
-
+            gpu.Release();
 
             // Updates the ray tree associated with each pixel
             proj.UpdateRayTrees();

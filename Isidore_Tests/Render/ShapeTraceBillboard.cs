@@ -180,7 +180,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + 
+            String matStr = Aids.ProjectDir(fname) + 
                 "OutputData\\Render\\ShapeTrace";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -199,7 +199,7 @@ namespace Isidore_Tests
             matlab.PutWorkspaceData("pos0", "base", proj.Pos0);
             matlab.PutWorkspaceData("pos1", "base", proj.Pos1);
             matlab.PutWorkspaceData("bfOffIdx", "base", bfOffIdx);
-            matlab.Execute("ShapeTraceBillboardCheck;");
+            if (!Aids.MatlabScript(matlab, "ShapeTraceBillboardCheck")) return false;
 
             return true;
         }

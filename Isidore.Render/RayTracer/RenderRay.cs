@@ -101,6 +101,16 @@ namespace Isidore.Render
         /// </summary>
         public double MaximumTravel = double.PositiveInfinity;
 
+        /// <summary>
+        /// Marks the GPU search this ray was last part of
+        /// </summary>
+        internal object GpuPass;
+
+        /// <summary>
+        /// Nearest mesh hit found by that search (null for a miss)
+        /// </summary>
+        internal IntersectData GpuHit;
+
         ///// <summary>
         ///// Spawned children rays
         ///// </summary>
@@ -158,8 +168,48 @@ namespace Isidore.Render
         new public RenderRay CopyTransform(Transform trans, bool inverse = false)
         {
             RenderRay newRay = Clone();
-            newRay.Transform(trans);
+            newRay.Transform(trans, inverse);
             return newRay;
+        }
+
+        /// <summary>Creates an independent world ray for a new projector frame.</summary>
+        internal RenderRay CopyForFrame(Transform transform)
+        {
+            RenderRay copy;
+            if (GetType() == typeof(RenderRay) && HasDefaultIntersection())
+            {
+                // IntersectData.Clone would allocate a default intersection,
+                // then replace each part with a copy of the same defaults.
+                copy = (RenderRay)MemberwiseClone();
+                copy.Origin = Origin.CopyTransform(transform);
+                copy.Dir = Dir.CopyTransform(transform);
+                copy.Properties = Properties?.Clone();
+                copy.IntersectData = new IntersectData();
+            }
+            else
+            {
+                // Preserve virtual cloning, travel bounds and cast-ray links.
+                copy = CopyTransform(transform);
+            }
+            copy.GpuPass = null;
+            copy.GpuHit = null;
+            return copy;
+        }
+
+        private bool HasDefaultIntersection()
+        {
+            IntersectData data = IntersectData;
+            if (data?.GetType() != typeof(IntersectData) || data.Hit ||
+                !double.IsPositiveInfinity(data.Travel) || data.Body != null ||
+                data.HitTransform != null || data.Properties?.Count != 0 ||
+                data.CastedRays?.Count != 0 ||
+                data.BodySpecificData?.GetType() != typeof(BodySpecificData) ||
+                data.IntersectPt?.GetType() != typeof(Point))
+                return false;
+
+            double[] p = data.IntersectPt.Comp;
+            return p.Length == 3 && double.IsNaN(p[0]) &&
+                double.IsNaN(p[1]) && double.IsNaN(p[2]);
         }
 
         /// <summary>
@@ -220,6 +270,9 @@ namespace Isidore.Render
         /// <param name="copy"> Clone copy </param>
         protected virtual void DeepCopyOverride(ref RenderRay copy)
         {
+            // The copy can be moved, so the GPU's search isn't valid for it
+            copy.GpuPass = null;
+
             // From Maths.Ray
             copy.Origin = Origin.Clone();
             copy.Dir = Dir.Clone();
@@ -229,8 +282,13 @@ namespace Isidore.Render
             
             copy.IntersectData = IntersectData.Clone();
 
-            if (ParentRay != null)
-                copy.ParentRay = ParentRay.Clone();
+            // The parent ray stays a reference: cloning it would clone
+            // its casted rays, which point back to it, without end.
+            // The casted rays copied with this ray belong to the copy.
+            if (copy.IntersectData.CastedRays != null)
+                foreach (RenderRay casted in copy.IntersectData.CastedRays)
+                    if (ReferenceEquals(casted.ParentRay, this))
+                        casted.ParentRay = copy;
         }
 
         /// <summary>

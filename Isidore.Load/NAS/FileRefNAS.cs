@@ -1,4 +1,6 @@
-﻿namespace Isidore.Load
+﻿using System.Globalization;
+
+namespace Isidore.Load
 {
     /// <summary>
     /// Provides information on a file format
@@ -74,10 +76,15 @@
                 /// <returns> Data identification enumeration </returns>
                 public static fType WhichFormat(string data)
                 {
+                    // Free field: a comma within the first ten columns
+                    int comma = data.IndexOf(',');
+                    if (comma >= 0 && comma < 10) return fType.Free;
                     // grabs the mnemonic data from columns 0-7
-                    string mnen = data.Substring(0, 8).TrimEnd(' ');
-                    if (mnen.EndsWith(",")) return fType.Free;
-                    else if (mnen.EndsWith("*")) return fType.HighPrec;
+                    string mnen = data.PadRight(8).Substring(0, 8).TrimEnd(' ');
+                    // A large-field entry ends its name with "*", and
+                    // its continuation lines start with "*"
+                    if (mnen.EndsWith("*") || mnen.StartsWith("*"))
+                        return fType.HighPrec;
                     else return fType.Fixed;
                 }
 
@@ -174,10 +181,23 @@
                 /// location </returns>
                 public static double[] Location(string[] dataEntry)
                 {
-                    double x = parseAsDouble(dataEntry[DataField.Xi[0]]);
-                    double y = parseAsDouble(dataEntry[DataField.Xi[1]]);
-                    double z = parseAsDouble(dataEntry[DataField.Xi[2]]);
+                    double x = parseAsDouble(Field(dataEntry, DataField.Xi[0]));
+                    double y = parseAsDouble(Field(dataEntry, DataField.Xi[1]));
+                    double z = parseAsDouble(Field(dataEntry, DataField.Xi[2]));
                     return new double[] { x, y, z };
+                }
+
+                /// <summary>
+                /// Returns a field of the entry, or null (blank) when a
+                /// free-field line ends before it
+                /// </summary>
+                /// <param name="dataEntry"> Data entry string 
+                /// array </param>
+                /// <param name="index"> Field index </param>
+                /// <returns> Field text, or null </returns>
+                private static string Field(string[] dataEntry, int index)
+                {
+                    return index < dataEntry.Length ? dataEntry[index] : null;
                 }
 
                 /// <summary>
@@ -188,19 +208,29 @@
                 /// <returns> Parsed number </returns>
                 public static double parseAsDouble(string str)
                 {
+                    // A blank real field takes its default of 0.0
+                    if (string.IsNullOrWhiteSpace(str))
+                        return 0.0;
+
                     double val;
                     // Regular System parse
                     try
                     {
-                        val = double.Parse(str);
+                        val = double.Parse(str, NumberStyles.Float,
+                            CultureInfo.InvariantCulture);
                     }
-                    // Some NAS formats will write small exponentials 
-                    // without the "E" text, this inserts it
+                    // Some NAS formats will write exponentials 
+                    // without the "E" text (1.5-3, 1.5+3), this inserts
+                    // it before the exponent's sign (not a leading sign)
                     catch
                     {
-                        int ind = str.LastIndexOf("-");
-                        string newStr = str.Insert(ind, "E");
-                        val = double.Parse(newStr);
+                        string trimmed = str.Trim();
+                        int ind = trimmed.LastIndexOfAny(new[] { '-', '+' });
+                        if (ind < 1)
+                            throw;
+                        string newStr = trimmed.Insert(ind, "E");
+                        val = double.Parse(newStr, NumberStyles.Float,
+                            CultureInfo.InvariantCulture);
                     }
                     return val;
                 }
@@ -246,10 +276,14 @@
                     int len = DataField.GIDi.Length; // Data length
                     int[] patch = new int[len]; // patch description
                     // Coverts and records each patch node
+                    // (G5-G10 are the optional mid-edge nodes: when
+                    // absent or blank they are left as 0)
                     for (int idx = 0; idx < len; idx++)
                     {
-                        patch[idx] = int.Parse(
-                            dataEntry[DataField.GIDi[idx]]);
+                        int field = DataField.GIDi[idx];
+                        if (field < dataEntry.Length &&
+                            !string.IsNullOrWhiteSpace(dataEntry[field]))
+                            patch[idx] = int.Parse(dataEntry[field]);
                     }
                     return patch;
                 }
