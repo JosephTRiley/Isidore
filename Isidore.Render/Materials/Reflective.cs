@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Linq;
 using Isidore.Maths;
 
 namespace Isidore.Render
@@ -62,65 +63,15 @@ namespace Isidore.Render
                 return false;
 
             // indicates an interaction
-            bool interaction = false;
-
-            // Updates the properties to include effects of the material
-            // Properties Clones
             Properties reflectProp = ray.Properties.Clone();
+            var medium = reflectProp.OfType<RefractiveIndex>().FirstOrDefault();
+            double n = medium == null ? 1 : Stats.Mean(medium.Coefficient);
+            var wave = reflectProp.OfType<Wavelength>().FirstOrDefault();
+            double factor = wave != null && wave.Value.Length == 1 ?
+                Interpolate.Linear(wave.Value[0], Reflectance.Wavelength, Reflectance.Coefficient) :
+                Reflectance.MeanCoeff;
+            LightFraction.Scale(reflectProp, factor, Reflectance);
 
-            // Tags important properties for the ray's Properties list
-            int nTag = -1; // Tags the refractive index location
-            int iTag = -1; // Tags the irradiance
-            int siTag = -1; // Tags the spectral irradiance
-            // Cycles through Properties list
-            for (int idx = 0; idx < reflectProp.Count; idx++)
-            {
-                Type thisType = reflectProp[idx].GetType();
-                if (thisType == typeof(RefractiveIndex))
-                    nTag = idx;
-                else if (thisType == typeof(Irradiance))
-                    iTag = idx;
-                else if (thisType == typeof(SpectralIrradiance))
-                    siTag = idx;
-            }
-
-            // Calculates the refractive index (For speed)
-            double n = 1.0;
-            if (nTag > -1)
-            { 
-                RefractiveIndex N = (RefractiveIndex)ray.Properties[nTag];
-                n = Stats.Mean(N.Coefficient);
-            }
-
-            // Scales the irradiance by the reflectance
-            if (iTag > -1)
-            {
-                // Deep copies the irradiance
-                Irradiance I = (Irradiance)reflectProp[iTag];
-                // Scales the reflected irradiance
-                I.Value *= Reflectance.MeanCoeff;
-                // Replaces the Irradiance
-                reflectProp.RemoveAt(iTag);
-                reflectProp.Insert(iTag, I);
-            }
-
-            // Scxales the spectral irradiance by the reflectance
-            if (siTag > -1)
-            {
-                // Deep copies the spectral irradiance
-                SpectralIrradiance sI = (SpectralIrradiance)reflectProp[iTag];
-                // Scales the reflected irradiance
-                double[] scale = Interpolate.Linear(sI.Wavelength,
-                    Reflectance.Wavelength, Reflectance.Coefficient);
-                for (int idx = 0; idx < scale.Length; idx++)
-                    sI.Value.Value[idx] *= scale[idx];
-                // Replaces the Irradiance
-                reflectProp.RemoveAt(siTag);
-                reflectProp.Insert(siTag, sI);
-            }
-
-
-            // Calculates the Reflection vector
             Normal dNorm = sData.SurfaceNormal;
             Vector surfNorm = dNorm;
 
@@ -142,7 +93,7 @@ namespace Isidore.Render
             ray.IntersectData.CastedRays.Add(reflectRay);
 
             // returns interaction notification
-            return interaction;
+            return true;
         }
 
         /// <summary>
@@ -172,7 +123,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual Material CloneImp()
+        protected override Material CloneImp()
         {
             // Shallow copies from base
             Reflective newCopy = (Reflective)base.CloneImp();

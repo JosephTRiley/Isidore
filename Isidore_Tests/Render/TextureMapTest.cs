@@ -19,7 +19,7 @@ namespace Isidore_Tests
 
             // Loads directed from file
             String bname =  new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String dirName = bname.Remove(bname.IndexOf("Isidore_Tests")) + "Isidore.Library\\Resources\\";
+            String dirName = Path.GetFullPath(Aids.ProjectDir(bname) + "..\\Isidore.Library\\Resources\\");
             string FileName = dirName + "R.png";
             Bitmap bitmap = new Bitmap(FileName);
             double[,] grayImg = ConvertImg.toGrayScale<double>(ConvertImg.toColor(bitmap));
@@ -42,7 +42,7 @@ namespace Isidore_Tests
             // MatLab processing
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + "OutputData\\Render\\TextureMap";
+            String matStr = Aids.ProjectDir(fname) + "OutputData\\Render\\TextureMap";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
             String resStr = matlab.Execute("cd('" + matStr + "');");
@@ -51,7 +51,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "grayRes", grayRes);
             //matlab.PutWorkspaceData("grayImg", "base", grayImg);
             //matlab.PutWorkspaceData("grayRes", "base", grayRes);
-            resStr = matlab.Execute("TextureMapCheck");
+            if (!Aids.MatlabScript(matlab, "TextureMapCheck")) return false;
 
             return true;
         }

@@ -85,7 +85,7 @@ namespace Isidore_Tests
                 //noise2 = new fBmNoise(noiseFunc2, 0.125, 512, 1.0 / 3.0, 2,
                 //    shift2, perturbMult[pidx]);
                 noise2 = new PerlinTurbulenceNoise(noiseFunc2, 0.125, 512,
-                    false, 2, shift1, perturbMult[pidx]);
+                    false, 2, shift2, perturbMult[pidx]);
                 pTexture.noise = noise2;
 
                 watch.Reset();
@@ -169,7 +169,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(
                 System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + 
+            String matStr = Aids.ProjectDir(fname) + 
                 "OutputData\\Render\\ProceduralTexture";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -182,7 +182,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "perturbTime", perturbTime);
             matlab.PutWorkspaceData("pos0", "base", proj.Pos0);
             matlab.PutWorkspaceData("pos1", "base", proj.Pos1);
-            matlab.Execute("PerturbedTextureCheck;");
+            if (!Aids.MatlabScript(matlab, "PerturbedTextureCheck")) return false;
 
             Console.WriteLine("\n Perturbed Texture Check Passed");
 

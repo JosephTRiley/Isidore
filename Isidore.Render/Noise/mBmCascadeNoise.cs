@@ -34,7 +34,7 @@ namespace Isidore.Render
         /// creation </param>
         /// <param name="Hurst"> The fBm Hurst exponent </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="cascadeOffset"> Multiplicative cascade offset applied
         /// to each scale </param>
         /// <param name="shift"> Additional spatial offset applied to the 
@@ -64,7 +64,7 @@ namespace Isidore.Render
         /// creation </param>
         /// <param name="Hurst"> The fBm Hurst exponent </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="cascadeOffset"> Multiplicative cascade offset applied
         /// to each scale </param>
         /// <param name="noiseParams"> The noise parameters </param>
@@ -119,7 +119,7 @@ namespace Isidore.Render
         /// Deep-copy clone of this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual fBmNoise CloneImp()
+        protected override Noise CloneImp()
         {
             // Shallow copies from base
             mBmCascadeNoise newCopy = base.CloneImp() as mBmCascadeNoise;
