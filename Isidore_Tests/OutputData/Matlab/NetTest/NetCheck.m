@@ -17,24 +17,9 @@ passedArr = all(abs(darArr) <= 5 * eps, "all");
 passedBool = all(sArr' == seArr, "all");
 
 %% Repeat the 2D array process completely from Matlab
-% DLL location (Be sure to run in x64 debug)
-addpath("../../../bin/x64/Debug");
-% Initializes DLLs
-warning off MATLAB:NET:AddAssembly:nameConflict
-nameSpaces = {"Isidore.Maths", "Isidore.Matlab"};
-assName = {"maths", "ml"};
-for idx = 1:length(nameSpaces)
-    fullPath = which(nameSpaces{idx} + ".dll");
-    try
-        eval(assName{idx} + " = NET.addAssembly(fullPath);");
-        eval("import " + nameSpaces{idx} + ".*;");
-    catch e
-        e.message
-        if(isa(e, "NET.NetException"))
-            e.ExceptionObject
-        end
-    end
-end
+% Use absolute paths from NetTest and let the test runner report load errors.
+NET.addAssembly(fullfile(isidoreBin, 'Isidore.Maths.dll'));
+NET.addAssembly(fullfile(isidoreBin, 'Isidore.Matlab.dll'));
 
 %% Populates an array with random vectors
 len0 = 100;

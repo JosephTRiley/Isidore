@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Linq;
-using System.IO;
 using Isidore.Maths;
 
 namespace Isidore_Tests
@@ -31,9 +30,9 @@ namespace Isidore_Tests
             double[,] pPts = pPtsData.Item1;
 
             MLApp.MLApp matlab = new MLApp.MLApp();
-            String strAppDir = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String res = Aids.MatlabRun(matlab, "clear; mkBold(1);");
-            res = Aids.MatlabRun(matlab, "cd('" + strAppDir + "');");
+            // All plots use workspace data. Leave the shared MATLAB session
+            // in its original folder so it cannot lock the test executable's directory.
+            Aids.MatlabRun(matlab, "clear; mkBold(1);");
             matlab.PutWorkspaceData("pts", "base", pts);
             matlab.PutWorkspaceData("corners", "base", ptGrid.Cubes);
             matlab.PutWorkspaceData("pPts", "base", pPts);
