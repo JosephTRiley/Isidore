@@ -90,9 +90,10 @@
             // the intersect point to the local frame of reference.
             if(anchorTextureToBody)
             {
-                Maths.Transform trans = iData.Body.Local2World;
+                // (World to local is the inverse of Local2World)
+                Maths.Transform trans = iData.Local2World;
                 // Overwrites the reference with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
             }
 
             // Texture coordinate.  Either uses the ray's intersection point
@@ -136,7 +137,7 @@
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual Material CloneImp()
+        protected override Material CloneImp()
         {
             // Shallow copies from base
             TextureValue newCopy = (TextureValue)base.CloneImp();

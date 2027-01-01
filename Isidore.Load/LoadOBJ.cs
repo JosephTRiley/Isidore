@@ -1,4 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Isidore.Maths;
 using System.Linq;
 using Isidore.Render;
 
@@ -30,129 +33,138 @@ namespace Isidore.Load
         /// <returns> Polymesh </returns>
         public static Polyshape Read(string[] lines)
         {
-            // Mesh list to return
-            Polyshape meshes = new Polyshape();
-
-            // Temporal list
-            List<double[]> vList = new List<double[]>();
-            List<double[]> vtList = new List<double[]>();
-            List<double[]> vnList = new List<double[]>();
-            List<int[]> fList = new List<int[]>();
+            var meshes = new Polyshape();
+            var positions = new List<double[]>();
+            var normals = new List<double[]>();
+            var texCoords = new List<double[]>();
+            var indices = new Dictionary<(int, int, int), int>();
+            var vertices = new Vertices();
+            var faces = new List<int[]>();
             string name = null;
 
-            // Book-keeping
-            int fOffset = 1; // Facet list numbering offset
-            string lastHeader = "";
-
-            // Cycles through each line in the files
-            for (int Idx = 0; Idx < lines.Length; Idx++)
+            void FinishMesh()
             {
-                // Skips if line is less than three characters
-                if(lines[Idx].Length < 3)
-                    continue;
+                if (faces.Count == 0) return;
+                meshes.Add(new Mesh(faces, vertices) { Name = name });
+                vertices = new Vertices();
+                faces = new List<int[]>();
+                indices.Clear();
+            }
 
-                // Current line
-                string line = lines[Idx];
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Split('#')[0].Trim();
+                while (line.EndsWith("\\", StringComparison.Ordinal) && i + 1 < lines.Length)
+                    line = line.Substring(0, line.Length - 1) + " " + lines[++i].Split('#')[0].Trim();
 
-                // Checks if there's a line break, if so, 
-                // adds the next line
-                if (line.EndsWith("\\"))
+                string[] fields = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                if (fields.Length == 0) continue;
+                switch (fields[0])
                 {
-                    line = line.TrimEnd('\\',' ');
-                    line += lines[++Idx];
-                }
-
-                // Extracts the line header 
-                string header = line.Substring(0, 2); // Line header
-
-                // Makes a mesh if last header is a facet 
-                // and this one isn't
-                if(lastHeader == "f " && header!="f ")
-                {
-                    // Creates and adds the mesh to the list
-                    Mesh thisMesh = new Mesh(fList, vList, vnList, vtList);
-                    meshes.Add(thisMesh);
-                    thisMesh.Name = name;
-
-                    // Updating & resetting
-                    fOffset += vList.Count;
-                    vList = new List<double[]>();
-                    vtList = new List<double[]>();
-                    vnList = new List<double[]>();
-                    fList = new List<int[]>();
-                    name = null;
-                }
-
-                // Addresses each line
-                switch (header)
-                {
-                    // Object name identifies a new mesh
-                    case "o ": 
-                        name = line.Remove(0, 2);
+                    case "o":
+                    case "g":
+                        FinishMesh();
+                        name = string.Join(" ", fields.Skip(1));
                         break;
-
-                    // Vertex position data (should be first)
-                    case "v ": 
-                        ParseDoubleAndAdd(ref vList, line.Substring(2));
-                        break;
-
-                    // Vertex normal
-                    case "vn": 
-                        ParseDoubleAndAdd(ref vnList, line.Substring(3));
-                        break;
-
-                    // Vertex texture
+                    case "v":
+                    case "vn":
                     case "vt":
-                        ParseDoubleAndAdd(ref vtList, line.Substring(3));
+                        var table = fields[0] == "v" ? positions : fields[0] == "vn" ? normals : texCoords;
+                        table.Add(fields.Skip(1).Select(token => double.Parse(token,
+                            NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray());
                         break;
-
-                    // Facet (Should be last in list)
-                    case "f ":
-                        // Replaces missing texture indices with 0s
-                        line = line.Replace("//", "/0/");
-                        // Parse to usually 3 (v), 9 (v,vt,vn) values
-                        int[] ffull = line.Substring(2).Split(' ', '/').
-                            Select(t => int.Parse(t)).ToArray();
-                        // Finds the integers
-                        int inc = ffull.Length / 3;
-                        // Parses file and corrects the facet count
-                        int[] f = new int[3];
-                        for (int fIdx = 0; fIdx < 3; fIdx++)
-                            f[fIdx] = ffull[fIdx * inc] - fOffset;
-                        fList.Add(f);
+                    case "f":
+                        var polygon = new List<int>();
+                        foreach (string token in fields.Skip(1))
+                        {
+                            string[] parts = token.Split('/');
+                            if (parts.Length > 3)
+                                throw new FormatException("Invalid OBJ face corner: " + token);
+                            int p = ResolveIndex(parts[0], positions.Count);
+                            int t = parts.Length > 1 && parts[1].Length > 0
+                                ? ResolveIndex(parts[1], texCoords.Count) : -1;
+                            int n = parts.Length > 2 && parts[2].Length > 0
+                                ? ResolveIndex(parts[2], normals.Count) : -1;
+                            var key = (p, t, n);
+                            if (!indices.TryGetValue(key, out int index))
+                            {
+                                index = vertices.Count;
+                                vertices.Add(new Vertex(new Point((double[])positions[p].Clone()),
+                                    n < 0 ? null : new Normal((double[])normals[n].Clone()),
+                                    t < 0 ? null : (double[])texCoords[t].Clone()));
+                                indices.Add(key, index);
+                            }
+                            polygon.Add(index);
+                        }
+                        Triangulate(polygon, vertices, faces);
                         break;
-
-                    // Ignores all other headers
                 }
-                lastHeader = header;
             }
-
-            // records the last mesh if there is no blank last line
-            if(fList != null)
-            {
-                Mesh thisMesh = new Mesh(fList, vList, vnList, vtList);
-                meshes.Add(thisMesh);
-                thisMesh.Name = name;
-            }
-
+            FinishMesh();
             return meshes;
         }
 
-        /// <summary>
-        /// Parses a string with double data into an array and adds it to 
-        /// the list reference
-        /// </summary>
-        /// <param name="list"> List to add onto </param>
-        /// <param name="line"> line to parse and add to the 
-        /// list </param>
-        /// <param name="delimiter"> Text used to delimit the 
-        /// string </param>
-        private static void ParseDoubleAndAdd(ref List<double[]> list, 
-            string line, char delimiter = ' ')
+        private static int ResolveIndex(string token, int count)
         {
-            double[] v = line.Split(delimiter).
-                    Select(t => double.Parse(t)).ToArray();
-            list.Add(v);
+            int index = int.Parse(token, CultureInfo.InvariantCulture);
+            int offset = index < 0 ? count + index : index - 1;
+            if (offset < 0 || offset >= count)
+                throw new FormatException("OBJ index outside its attribute table: " + token);
+            return offset;
+        }
+
+        private static void Triangulate(List<int> corners, Vertices vertices, List<int[]> faces)
+        {
+            if (corners.Count < 3)
+                throw new FormatException("An OBJ face requires at least three corners.");
+            if (corners.Count > 3)
+            {
+                // Project onto the coordinate plane with the largest signed area.
+                double[] area = new double[3];
+                for (int i = 0; i < corners.Count; i++)
+                {
+                    var a = vertices[corners[i]].Position.Comp;
+                    var b = vertices[corners[(i + 1) % corners.Count]].Position.Comp;
+                    for (int axis = 0; axis < 3; axis++)
+                    {
+                        int x = (axis + 1) % 3, y = (axis + 2) % 3;
+                        area[axis] += a[x] * b[y] - a[y] * b[x];
+                    }
+                }
+                int normalAxis = 0;
+                for (int axis = 1; axis < 3; axis++)
+                    if (Math.Abs(area[axis]) > Math.Abs(area[normalAxis])) normalAxis = axis;
+                int u = (normalAxis + 1) % 3, v = (normalAxis + 2) % 3;
+                int winding = Math.Sign(area[normalAxis]);
+                double Turn(int first, int second, int third)
+                {
+                    var a = vertices[first].Position.Comp;
+                    var b = vertices[second].Position.Comp;
+                    var c = vertices[third].Position.Comp;
+                    return winding * ((b[u]-a[u]) * (c[v]-a[v]) - (b[v]-a[v]) * (c[u]-a[u]));
+                }
+
+                while (corners.Count > 3)
+                {
+                    int ear = -1;
+                    for (int i = 0; i < corners.Count; i++)
+                    {
+                        int a = corners[(i + corners.Count - 1) % corners.Count];
+                        int b = corners[i], c = corners[(i + 1) % corners.Count];
+                        if (Turn(a, b, c) <= 0) continue;
+                        if (corners.Any(p => p != a && p != b && p != c &&
+                            Turn(a, b, p) >= 0 && Turn(b, c, p) >= 0 && Turn(c, a, p) >= 0))
+                            continue;
+                        faces.Add(new[] { a, b, c });
+                        ear = i;
+                        break;
+                    }
+                    if (ear < 0)
+                        throw new FormatException("Cannot triangulate a degenerate or non-simple OBJ face.");
+                    corners.RemoveAt(ear);
+                }
+            }
+            faces.Add(corners.ToArray());
         }
     }
 }
