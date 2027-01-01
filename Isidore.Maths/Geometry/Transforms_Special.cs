@@ -16,7 +16,8 @@ namespace Isidore.Maths
         /// <returns> Rotation transform </returns>
         public static Transform Rotate(double Radian, Vector Axis)
         {
-            Axis.Normalize();
+            // Unit axis (a copy, so the caller's vector is unchanged)
+            Axis = Axis.CopyNormalize();
             double cosA = Math.Cos(Radian);
             double sinA = Math.Sin(Radian);
 
@@ -24,23 +25,23 @@ namespace Isidore.Maths
 
             m[0, 0] = Axis.Comp[0] * Axis.Comp[0] + 
                 (1 - Axis.Comp[0] * Axis.Comp[0]) * cosA;
-            m[0, 1] = Axis.Comp[0] * Axis.Comp[1] + 
+            m[0, 1] = Axis.Comp[0] * Axis.Comp[1] * 
                 (1 - cosA) - Axis.Comp[2] * sinA;
-            m[0, 2] = Axis.Comp[0] * Axis.Comp[2] + 
+            m[0, 2] = Axis.Comp[0] * Axis.Comp[2] * 
                 (1 - cosA) + Axis.Comp[1] * sinA;
             m[0, 3] = 0;
 
-            m[1, 0] = Axis.Comp[0] * Axis.Comp[1] + 
+            m[1, 0] = Axis.Comp[0] * Axis.Comp[1] * 
                 (1 - cosA) + Axis.Comp[2] * sinA;
             m[1, 1] = Axis.Comp[1] * Axis.Comp[1] + 
                 (1 - Axis.Comp[1] * Axis.Comp[1]) * cosA;
-            m[1, 2] = Axis.Comp[1] * Axis.Comp[2] + 
+            m[1, 2] = Axis.Comp[1] * Axis.Comp[2] * 
                 (1 - cosA) - Axis.Comp[0] * sinA;
             m[1, 3] = 0;
 
-            m[2, 0] = Axis.Comp[0] * Axis.Comp[2] + 
+            m[2, 0] = Axis.Comp[0] * Axis.Comp[2] * 
                 (1 - cosA) - Axis.Comp[1] * sinA;
-            m[2, 1] = Axis.Comp[1] * Axis.Comp[2] + 
+            m[2, 1] = Axis.Comp[1] * Axis.Comp[2] * 
                 (1 - cosA) + Axis.Comp[0] * sinA;
             m[2, 2] = Axis.Comp[2] * Axis.Comp[2] + 
                 (1 - Axis.Comp[2] * Axis.Comp[2]) * cosA;
@@ -68,8 +69,9 @@ namespace Isidore.Maths
             // Watts & Watts, Adv. Animation & Rendering Tech., pg. 7-9
             // Initialize columns
             double[,] dm = new double[4, 4];
-            dir.Normalize();
-            up.Normalize();
+            // Unit copies, so the caller's vectors are unchanged
+            dir = dir.CopyNormalize();
+            up = up.CopyNormalize();
             Vector left = up.Cross(dir);
             left.Normalize();
             Vector newUp = dir.Cross(left);
@@ -124,8 +126,9 @@ namespace Isidore.Maths
             // coordinate space similar to that in CAD
 
             // Finds the third axis and refines the second
-            axis0.Normalize();
-            axis1.Normalize();
+            // Unit copies, so the caller's vectors are unchanged
+            axis0 = axis0.CopyNormalize();
+            axis1 = axis1.CopyNormalize();
             Vector axis2 = axis0.Cross(axis1);
             axis2.Normalize();
             Vector newAxis1 = axis2.Cross(axis0);
@@ -163,8 +166,9 @@ namespace Isidore.Maths
         {
             // Initialize columns
             double[,] dm = new double[4, 4];
-            dir.Normalize();
-            up.Normalize();
+            // Unit copies, so the caller's vectors are unchanged
+            dir = dir.CopyNormalize();
+            up = up.CopyNormalize();
             Vector left = up.Cross(dir);
             left.Normalize();
             Vector newUp = dir.Cross(left);

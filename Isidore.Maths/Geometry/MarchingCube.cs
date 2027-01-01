@@ -79,6 +79,11 @@ namespace Isidore.Maths
         protected int[][] cubeTable;
 
         /// <summary>
+        /// Cube table split into its separate surface loops
+        /// </summary>
+        protected int[][][] cubeLoops;
+
+        /// <summary>
         /// Reference to point grid containing data apply scalar 
         /// surface to
         /// </summary>
@@ -136,7 +141,10 @@ namespace Isidore.Maths
         {
             // Populates cube table
             if (mode == Mode.Cube)
-                this.cubeTable = (int[][])CubeTable().Clone();
+            {
+                this.cubeLoops = CubeLoops();
+                this.cubeTable = CubeTable(cubeLoops);
+            }
 
             // Initializes polygon lists
             // Facet List
@@ -349,31 +357,33 @@ namespace Isidore.Maths
                 if (cornersPts[idx].Above) // Above threshold
                     tableIndex += 1 << idx; // Add to index
 
-            // Cube table returns the edges that cross the threshold 
-            int[] edgeList = cubeTable[tableIndex];
+            // Each loop of edges that cross the threshold is a separate
+            // polygon, fanned into facets on its own
+            foreach (int[] edgeList in cubeLoops[tableIndex])
+            {
+                // Builds facets using the edge table
+                int vert0 = -1; // Anchor vertex that all facets share
+                int vert1 = -1; // Previous facet's new vertex
+                int cnt = 1; // Need to count to three for facet writing
+                // For each edge in this loop
+                for (int idx = 0; idx < edgeList.Length; idx++)
+                {   
+                    // Finds the vertex corresponding to this edge
+                    int vert2 = Edge2Vert(ptsIdx[corner1[edgeList[idx]]], 
+                        ptsIdx[corner2[edgeList[idx]]]);
 
-            // Builds facets using the edge table
-            int vert0 = -1; // Anchor vertex that all facets share
-            int vert1 = -1; // Previous facet's new vertex
-            int cnt = 1; // Need to count to three for facet writing
-            // For each edge in this cube table entry
-            for (int idx = 0; idx < edgeList.Length; idx++)
-            {   
-                // Finds the vertex corresponding to this edge
-                int vert2 = Edge2Vert(ptsIdx[corner1[edgeList[idx]]], 
-                    ptsIdx[corner2[edgeList[idx]]]);
+                    // Need to bank three vertices for a facet,
+                    // Otherwise, record the anchor
+                    if(cnt > 2)
+                        facets.Add(new int[] { vert0, vert1, vert2 });
+                    else
+                        vert0 = vert1; // Shifts vertices over
+                    
+                    // Shifts vertices over
+                    vert1 = vert2;
 
-                // Need to bank three vertices for a facet,
-                // Otherwise, record the anchor
-                if(cnt > 2)
-                    facets.Add(new int[] { vert0, vert1, vert2 });
-                else
-                    vert0 = vert1; // Shifts vertices over
-                
-                // Shifts vertices over
-                vert1 = vert2;
-
-                cnt++; // Increments
+                    cnt++; // Increments
+                }
             }
         }
 
@@ -414,18 +424,43 @@ namespace Isidore.Maths
 
         /// <summary>
         /// Populates a marching cube table with all 256 possible
-        /// facet orientation.  The only drawback is that it doesn't
-        /// separate out facets.  This needs to be fixed someday.
+        /// facet orientation.  Each entry lists the edges of all of its
+        /// surface loops one after another (see CubeLoops for the
+        /// loops kept apart).
         /// </summary>
         /// <returns> Returns 256 possible facet cubes </returns>
         public static int[][] CubeTable()
         {
+            return CubeTable(CubeLoops());
+        }
+
+        private static int[][] CubeTable(int[][][] loops)
+        {
+            int[][] table = new int[loops.Length][];
+            for (int idx = 0; idx < loops.Length; idx++)
+            {
+                List<int> edgeList = new List<int>();
+                foreach (int[] loop in loops[idx])
+                    edgeList.AddRange(loop);
+                table[idx] = edgeList.ToArray();
+            }
+            return table;
+        }
+
+        /// <summary>
+        /// Populates a marching cube table with all 256 possible
+        /// facet orientations, keeping each surface loop of an entry
+        /// as its own edge list.
+        /// </summary>
+        /// <returns> For each of the 256 cubes, its edge loops </returns>
+        public static int[][][] CubeLoops()
+        {
             // Cube table
-            int[][] table = new int[256][];
+            int[][][] table = new int[256][][];
             for (int idx = 0; idx < 256; idx++) // Table index loop
             {
-                // Cube table edge list entry
-                List<int> edgeList = new List<int>();
+                // Cube table entry loops
+                List<int[]> loops = new List<int[]>();
 
                 // Edge completed processing flag
                 bool[] processed = new bool[12];
@@ -453,6 +488,7 @@ namespace Isidore.Maths
                         // adding them to the list
                         int startIdx = eIdx; // Starting edge index 
                         int edgeIdx = eIdx; // current edge index
+                        List<int> edgeList = new List<int>(); // This loop
                         bool searching = true;
                         while (searching)
                         {
@@ -481,15 +517,16 @@ namespace Isidore.Maths
                             // Marks the edge as processed
                             processed[edgeIdx] = true;
                         }
+
+                        // Reverses order (to match convention of Last is
+                        // First); loops are listed last found first
+                        edgeList.Reverse();
+                        loops.Insert(0, edgeList.ToArray());
                     }
                 }
 
-                // Reverses order (to match convention of Last is First)
-                edgeList.Reverse();
-
-                // Converts list to array and copies 
-                // it to this cube table entry
-                table[idx] = edgeList.ToArray();
+                // Copies the loops to this cube table entry
+                table[idx] = loops.ToArray();
             }
 
             return table;

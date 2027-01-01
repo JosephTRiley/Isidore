@@ -88,7 +88,7 @@ namespace Isidore.Maths
             double len2 = arr.GetLength(1);
 
             // Partitions source array by columns
-            OrderablePartitioner<Tuple<int, int>> part = Partitioner.Create(0, arrOut.Length);
+            OrderablePartitioner<Tuple<int, int>> part = Partitioner.Create(0, arr.GetLength(0));
             Parallel.ForEach(part, (range) =>
             {
                 for (int idx0 = range.Item1; idx0 < range.Item2; idx0++)

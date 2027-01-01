@@ -39,7 +39,7 @@ namespace Isidore_Tests
             //double maxFreq = 8;
             double minFreq = 0.25;
             double maxFreq = 16;
-            double H = 1 / 3;
+            double H = 1.0 / 3;
             NoiseDistribution normDist = 0;
             NoiseDistribution lognormDist = NoiseDistribution.LogNormal;
             Vector noisePos = new Vector(new double[]
@@ -99,7 +99,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) +
+            String matStr = Aids.ProjectDir(fname) +
                 "OutputData\\Models\\TurbulentNoise";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -107,7 +107,7 @@ namespace Isidore_Tests
             // Outputs data
             MatLab.Put(matlab, "xArr", xArr);
             MatLab.Put(matlab, "pData", pData);
-            resStr = matlab.Execute("TurbulentNoiseCheck");
+            if (!Aids.MatlabScript(matlab, "TurbulentNoiseCheck")) return false;
 
             Console.WriteLine("\n Turbulent Noise Check Passed");
 
