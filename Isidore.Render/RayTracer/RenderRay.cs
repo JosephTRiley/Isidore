@@ -158,7 +158,7 @@ namespace Isidore.Render
         new public RenderRay CopyTransform(Transform trans, bool inverse = false)
         {
             RenderRay newRay = Clone();
-            newRay.Transform(trans);
+            newRay.Transform(trans, inverse);
             return newRay;
         }
 
@@ -229,8 +229,13 @@ namespace Isidore.Render
             
             copy.IntersectData = IntersectData.Clone();
 
-            if (ParentRay != null)
-                copy.ParentRay = ParentRay.Clone();
+            // The parent ray stays a reference: cloning it would clone
+            // its casted rays, which point back to it, without end.
+            // The casted rays copied with this ray belong to the copy.
+            if (copy.IntersectData.CastedRays != null)
+                foreach (RenderRay casted in copy.IntersectData.CastedRays)
+                    if (ReferenceEquals(casted.ParentRay, this))
+                        casted.ParentRay = copy;
         }
 
         /// <summary>

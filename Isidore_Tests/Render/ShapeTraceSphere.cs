@@ -119,7 +119,7 @@ namespace Isidore_Tests
             // MatLab processing
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) + "OutputData\\Render\\ShapeTrace";
+            String matStr = Aids.ProjectDir(fname) + "OutputData\\Render\\ShapeTrace";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
             String resStr = matlab.Execute("cd('" + matStr + "');");
@@ -133,7 +133,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "y", y);
             MatLab.Put(matlab, "pos0", proj.Pos0);
             MatLab.Put(matlab, "pos1", proj.Pos1);
-            resStr = matlab.Execute("ShapeTraceSphereCheck1");
+            if (!Aids.MatlabScript(matlab, "ShapeTraceSphereCheck1")) return false;
 
 
             //////////////
@@ -215,7 +215,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "y", y);
             MatLab.Put(matlab, "pos0", proj.Pos0);
             MatLab.Put(matlab, "pos1", proj.Pos1);
-            resStr = matlab.Execute("ShapeTraceSphereCheck2");
+            if (!Aids.MatlabScript(matlab, "ShapeTraceSphereCheck2")) return false;
 
 
             //////////////
@@ -346,7 +346,7 @@ namespace Isidore_Tests
             matlab.PutWorkspaceData("pos0", "base", proj.Pos0);
             matlab.PutWorkspaceData("pos1", "base", proj.Pos1);
             matlab.PutWorkspaceData("bfOffIdx", "base", bfOffIdx);
-            matlab.Execute("ShapeTraceSphereCheck3;");
+            if (!Aids.MatlabScript(matlab, "ShapeTraceSphereCheck3")) return false;
 
             return true;
         }

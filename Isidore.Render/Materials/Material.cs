@@ -73,23 +73,13 @@ namespace Isidore.Render
         /// <returns> This material has interacted with the ray </returns>
         public virtual bool Apply(ref RenderRay ray)
         {
-            // Checks if material is on
-            if (!On)
-                return false;
+            return ActiveAt(ray) && ProcessIntersectData(ref ray);
+        }
 
-            // For shape bodies, checks if there is any alpha consideration
-            // This might be moved to the material stack class eventually
-            ShapeSpecificData sData = ray.IntersectData.BodySpecificData as 
-                ShapeSpecificData;
-            if (sData != null)
-            {
-                // Checks if alpha map has a non-zero value (and is not null)
-                if (Alpha != null && Alpha.GetVal(sData.U, sData.V) > 0)
-                    return false;
-            }
-
-            // Processes the intersection data 
-            return ProcessIntersectData(ref ray);
+        internal bool ActiveAt(RenderRay ray)
+        {
+            var surface = ray.IntersectData.BodySpecificData as ShapeSpecificData;
+            return On && (Alpha == null || surface == null || Alpha.GetVal(surface.U, surface.V) > 0);
         }
 
         /// <summary>

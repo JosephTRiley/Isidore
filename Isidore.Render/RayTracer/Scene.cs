@@ -3,7 +3,7 @@
     /// <summary>
     /// Scene is used to layout out the scenario to be rendered.
     /// </summary>
-    public class Scene
+    public partial class Scene
     {
         #region Fields & Properties      
 
@@ -71,6 +71,10 @@
             for (int idx = 0; idx < Bodies.Count; idx++)
                 Bodies[idx].AdvanceToTime(now, force);
 
+            // Advance source timelines even in a scene with no bodies.
+            for (int idx = 0; idx < Sources.Count; idx++)
+                Sources[idx].AdvanceToTime(now, force);
+
             // Sets all projectors to now
             //Projectors.ForEach(proj => proj.AdvanceToTime(now, force));
             // Used a for loop so I can step into the loop
@@ -107,13 +111,8 @@
                     Bodies[idx].OneCoreIntersect(ref proj);
 
 
-            // Updates the ray tree associated with each pixel
+            Shade(proj);
             proj.UpdateRayTrees();
-
-            // Shader
-            //for (int idx = 0; idx < Sources.Count; idx++)
-            //    if (Sources.Count > 0)
-            //    Shade(scene, ref iData);
         }
 
         #endregion Methods

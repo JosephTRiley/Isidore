@@ -50,7 +50,8 @@ namespace Isidore.Maths
         /// Copy Constructor
         /// </summary>
         /// <param name="pt0"> Point to copy </param>
-        public Point(Point pt0) : this(pt0.Comp) { w = pt0.w; }
+        public Point(Point pt0) : this((double[])pt0.Comp.Clone())
+        { w = pt0.w; }
 
         /// <summary>
         /// Constructor for a point located at the origin of N dimensional 
@@ -623,7 +624,12 @@ namespace Isidore.Maths
         /// <returns> Object's hash code </returns>
         public override int GetHashCode()
         {
-            return base.GetHashCode();
+            // Equal points must have equal hash codes, so the
+            // components are hashed (-0 as 0, since the two are equal)
+            int hash = Comp.Length;
+            foreach (double comp in Comp)
+                hash = unchecked(hash * 31 + (comp == 0 ? 0.0 : comp).GetHashCode());
+            return hash;
         }
 
         /// <summary>

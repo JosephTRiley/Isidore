@@ -117,7 +117,7 @@ namespace Isidore.Render
                 double unitDist, smoothDist;
                 Vector minDistDir;
                 val = ProcessData(ray.IntersectData.IntersectPt, 
-                    ray.IntersectData.Body.Local2World, ray.Time, out pt0, 
+                    ray.IntersectData.Local2World, ray.Time, out pt0, 
                     out pt1, out unitDist, out smoothDist, out minDistDir);
             }
 
@@ -257,11 +257,11 @@ namespace Isidore.Render
             if (anchorTextureToBody)
             {
                 // Overwrites the reference point with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
 
                 // Updates the vectors in noise space
-                intShift.Transform(trans, false);
-                intVel.Transform(trans, false);
+                intShift.Transform(trans, true);
+                intVel.Transform(trans, true);
             }
 
             // Noise coordinate
@@ -298,13 +298,13 @@ namespace Isidore.Render
             if (anchorTextureToBody)
             {
                 // Overwrites the reference point with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
 
                 // Updates the vectors in noise space
-                shift0 = shift0.CopyTransform(trans, false);
-                shift1 = shift1.CopyTransform(trans, false);
-                vel0 = vel0.CopyTransform(trans, false);
-                vel1 = vel1.CopyTransform(trans, false);
+                shift0 = shift0.CopyTransform(trans, true);
+                shift1 = shift1.CopyTransform(trans, true);
+                vel0 = vel0.CopyTransform(trans, true);
+                vel1 = vel1.CopyTransform(trans, true);
             }
 
             // Noise coordinate
@@ -345,13 +345,13 @@ namespace Isidore.Render
             // the intersect point to the local frame of reference.
             if (anchorTextureToBody)
             {
-                Transform trans = ray.IntersectData.Body.Local2World;
+                Transform trans = ray.IntersectData.Local2World;
                 // Overwrites the reference point with a clone
-                iPt = iPt.CopyTransform(trans, false);
+                iPt = iPt.CopyTransform(trans, true);
 
                 // Updates the vectors in noise space
-                intShift = intShift.CopyTransform(trans, false);
-                intVel = intVel.CopyTransform(trans, false);
+                intShift = intShift.CopyTransform(trans, true);
+                intVel = intVel.CopyTransform(trans, true);
             }
 
             // Noise coordinate
@@ -377,7 +377,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual Material CloneImp()
+        protected override Material CloneImp()
         {
             // Shallow copies from base
             ProceduralValue newCopy = (ProceduralValue)base.CloneImp();
@@ -386,6 +386,8 @@ namespace Isidore.Render
             if (noise != null)
                 newCopy.noise = noise.Clone();
             newCopy.polynomial = polynomial.Clone();
+            // (The shallow copy shares the original's list)
+            newCopy.procPts = new List<ProceduralPoint>(procPts.Count);
             for (int idx = 0; idx < procPts.Count; idx++)
                 newCopy.procPts.Add(procPts[idx].Clone());
 
@@ -447,7 +449,8 @@ namespace Isidore.Render
         /// <returns> Deep copy clone </returns>
         new public ProceduralPoint Clone()
         {
-            return new ProceduralPoint(Clone(), ProcNoiseParams);
+            return new ProceduralPoint(base.Clone(),
+                ProcNoiseParams?.Clone());
         }
 
         #endregion Methods

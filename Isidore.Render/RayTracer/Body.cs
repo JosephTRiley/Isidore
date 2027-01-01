@@ -90,7 +90,10 @@ namespace Isidore.Render
             // Checks material intersection and applies materials
             // Updates ray properties & casted rays
             if (intersect)
+            {
+                thisRay.IntersectData.Owner = this as Shape;
                 ApplyMaterials(ref thisRay);
+            }
 
             // Marks this ray as being propagated
             thisRay.Status = RayStatus.Propagated;
@@ -109,7 +112,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Item CloneImp()
+        protected override Item CloneImp()
         {
             Body newCopy = (Body)MemberwiseClone();
 
