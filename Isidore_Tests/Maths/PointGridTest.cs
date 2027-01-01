@@ -32,19 +32,19 @@ namespace Isidore_Tests
 
             MLApp.MLApp matlab = new MLApp.MLApp();
             String strAppDir = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
-            String res = matlab.Execute("clear; mkBold(1);");
-            res = matlab.Execute("cd('" + strAppDir + "');");
+            String res = Aids.MatlabRun(matlab, "clear; mkBold(1);");
+            res = Aids.MatlabRun(matlab, "cd('" + strAppDir + "');");
             matlab.PutWorkspaceData("pts", "base", pts);
             matlab.PutWorkspaceData("corners", "base", ptGrid.Cubes);
             matlab.PutWorkspaceData("pPts", "base", pPts);
             matlab.PutWorkspaceData("spTag", "base", spTag);
             matlab.PutWorkspaceData("spacing", "base", spacing);
-            matlab.Execute("figure; plot3(pts(spTag,1),pts(spTag,2),pts(spTag,3),'x')");
-            matlab.Execute("hold on; plot3(pts(~spTag,1),pts(~spTag,2),pts(~spTag,3),'x'); hold off");
-            matlab.Execute("legend('Surface Points','Volume Points')");
-            matlab.Execute("title('Surface & Volume Point Check');");
-            matlab.Execute("figure; plot3(pts(:,1),pts(:,2),pts(:,3),'o',pPts(:,1),pPts(:,2),pPts(:,3),'x')");
-            matlab.Execute("title('Global and Perspective Projected Point Grid');");
+            Aids.MatlabRun(matlab, "figure; plot3(pts(spTag,1),pts(spTag,2),pts(spTag,3),'x')");
+            Aids.MatlabRun(matlab, "hold on; plot3(pts(~spTag,1),pts(~spTag,2),pts(~spTag,3),'x'); hold off");
+            Aids.MatlabRun(matlab, "legend('Surface Points','Volume Points')");
+            Aids.MatlabRun(matlab, "title('Surface & Volume Point Check');");
+            Aids.MatlabRun(matlab, "figure; plot3(pts(:,1),pts(:,2),pts(:,3),'o',pPts(:,1),pPts(:,2),pPts(:,3),'x')");
+            Aids.MatlabRun(matlab, "title('Global and Perspective Projected Point Grid');");
 
             ////////////////////
             // finds distance //
@@ -92,9 +92,9 @@ namespace Isidore_Tests
             matlab.PutWorkspaceData("on1", "base", on1);
             matlab.PutWorkspaceData("surf1", "base", surf1);
             matlab.PutWorkspaceData("spacing", "base", spacing);
-            matlab.Execute("figure; plot3(pts0(surf1,1),pts0(surf1,2),pts0(surf1,3),'.'); axis vis3d");
+            Aids.MatlabRun(matlab, "figure; plot3(pts0(surf1,1),pts0(surf1,2),pts0(surf1,3),'.'); axis vis3d");
             //matlab.Execute("figure; plot3(pts0(surf1,1),pts0(surf1,2),pts0(surf1,3),'o',pts0(on1,1),pts0(on1,2),pts0(on1,3),'.');");
-            matlab.Execute("title('Surface point');");
+            Aids.MatlabRun(matlab, "title('Surface point');");
 
             return passed;
         }

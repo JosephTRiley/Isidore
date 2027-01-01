@@ -50,6 +50,7 @@ namespace Isidore.Models
         /// </summary>
         public KeyFrame<Point> NoisePosition { get { return noisePosition; } }
         private KeyFrame<Point> noisePosition;
+        private object walkLock = new object();
 
 
         /// <summary>
@@ -77,7 +78,7 @@ namespace Isidore.Models
             Noise noiseMagnitude=null, Noise noiseDirection=null, 
             Noise noiseSpeed=null, Transform noiseTransform=null, 
             double timestep = 1e-6, double coherenceRate = 0): 
-            base(position)
+            base(position ?? Point.Zero())
         {
             NoiseMagnitude = noiseMagnitude ?? new fBmNoise();
             NoiseDirection = noiseDirection ?? new fBmNoise();
@@ -87,7 +88,7 @@ namespace Isidore.Models
             CoherenceRate = coherenceRate;
 
             noisePosition = new KeyFrame<Point>(
-                Zero(position.Comp.Length), 0);
+                Zero(Comp.Length), 0);
         }
 
         #endregion Constructor
@@ -101,13 +102,13 @@ namespace Isidore.Models
         /// <returns></returns>
         public double GetVal(Point coord, double now)
         {
-            // Adds points beyond the last time
-            //if (noisePosition.Times.Length == 0 || now > LastTime)
-            if (now > LastTime)
-                ExtendTimeline(now);
-
-            // Interpolates to the noise position
-            Point iPt = noisePosition.InterpolateToTime(now);
+            Point iPt;
+            lock (walkLock)
+            {
+                if (now > LastTime)
+                    ExtendTimeline(now);
+                iPt = noisePosition.InterpolateToTime(now);
+            }
 
             // Adds in the coordinate
             iPt += coord;
@@ -150,13 +151,14 @@ namespace Isidore.Models
                 double L = -speed * TimeStep; // Distance traveled 
                 double dX = L * Math.Cos(Dir); // X position
                 double dY = L * Math.Sin(Dir); // Y position
-                Point dPos = new Point(dX, dY, 0); // Point in sensor space
+                Vector dPos = new Vector(dX, dY, 0); // Step in sensor space
 
-                // Transforms the offset point to local turbulence space
+                // Transforms the step to local turbulence space (as a
+                // displacement, so any translation is not added each step)
                 dPos.Transform(noiseTransform);
 
                 // Adds this delta to the last position in the random walk
-                Point walkPt = noisePosition.Values.Last() + dPos;
+                Point walkPt = noisePosition.Values.Last() + (Point)dPos;
 
                 // Adds the position to the key-frame
                 noisePosition.AddKeys(walkPt, LastTime + TimeStep);
@@ -186,7 +188,17 @@ namespace Isidore.Models
             newCopy.NoiseDirection = NoiseDirection.Clone();
             newCopy.NoiseSpeed = NoiseSpeed.Clone();
             newCopy.noiseTransform = noiseTransform.Clone();
-            newCopy.noisePosition = noisePosition.Clone();
+            newCopy.walkLock = new object();
+            lock (walkLock)
+            {
+                newCopy.noisePosition = noisePosition.Clone();
+                Point[] positions = newCopy.noisePosition.Values;
+                for (int index = 0; index < positions.Length; index++)
+                    positions[index] = positions[index].Clone();
+                double time = noisePosition.CurrentTime;
+                if (!double.IsNaN(time))
+                    newCopy.noisePosition.InterpolateToTime(time);
+            }
 
             return newCopy;
         }

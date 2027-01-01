@@ -426,6 +426,10 @@ namespace Isidore.Maths
             int Idx1 = place1.Item1; // Lower bound index
             double fac1 = place1.Item2; // Unit interpolation factor
 
+            // Points on the first or last grid line are inside the array
+            OnGridEdge(idxPt0, arrPts0, ref Idx0, ref fac0);
+            OnGridEdge(idxPt1, arrPts1, ref Idx1, ref fac1);
+
             // Checks that the point is inside the array
             if(double.IsInfinity(fac0) || double.IsInfinity(fac1))
                 throw new System.ArgumentException(
@@ -442,6 +446,25 @@ namespace Isidore.Maths
             val += arr[Idx0 + 1, Idx1 + 1] * fac0 * fac1;
 
             return val;
+        }
+
+        // PlaceVal reports a point equal to the first or last grid value
+        // as outside the grid; places it on the edge cell instead
+        private static void OnGridEdge(double pt, double[] arrPts,
+            ref int idx, ref double fac)
+        {
+            if (arrPts.Length < 2)
+                return;
+            if (pt == arrPts[0])
+            {
+                idx = 0;
+                fac = 0.0;
+            }
+            else if (pt == arrPts[arrPts.Length - 1])
+            {
+                idx = arrPts.Length - 2;
+                fac = 1.0;
+            }
         }
 
         /// <summary>

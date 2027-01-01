@@ -125,6 +125,7 @@
     <Compile Include="RayTracer\IncidentData.cs" />
     <Compile Include="RayTracer\Body.cs" />
     <Compile Include="Shapes\Billboard.cs" />
+    <Compile Include="Shapes\Box.cs" />
     <Compile Include="RayTracer\AABB.cs" />
     <Compile Include="Volumes\Voxel.cs" />
     <Compile Include="Shapes\Sphere.cs" />

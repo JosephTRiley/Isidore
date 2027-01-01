@@ -152,7 +152,7 @@ namespace Isidore_Tests
             fBmNoise NoiseSpeed3 = new fBmNoise(noiseFuncSpeed, minFreq, maxFreq,
                 H_Speed, lacunarity, shift, std_Speed3, mean_Speed3);
             // Sets distribution to log-normal
-            NoiseSpeed2.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
+            NoiseSpeed3.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
 
             // Turbulence point parameters
             Point pos3 = new Point(0,
@@ -182,7 +182,7 @@ namespace Isidore_Tests
             fBmNoise NoiseSpeed4 = new fBmNoise(noiseFuncSpeed, minFreq, maxFreq,
                 H_Speed, lacunarity, shift, std_Speed4, mean_Speed4);
             // Sets distribution to log-normal
-            NoiseSpeed2.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
+            NoiseSpeed4.distFunc = Noise.DistFunc(NoiseDistribution.LogNormal);
 
             // Turbulence point parameters
             Point pos4 = new Point(len0 * separation[0], 0,
@@ -322,7 +322,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) +
+            String matStr = Aids.ProjectDir(fname) +
                 "OutputData\\Models\\ReferencePointTurbulence";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -332,7 +332,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "time", time);
             MatLab.Put(matlab, "noiseVal", noiseVal);
             MatLab.Put(matlab, "separation", separation);
-            resStr = matlab.Execute("ReferencePointTurbulenceCheck");
+            if (!Aids.MatlabScript(matlab, "ReferencePointTurbulenceCheck")) return false;
 
             Console.WriteLine("\n Reference Point Turbulence Check Passed");
 
