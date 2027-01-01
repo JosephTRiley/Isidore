@@ -164,6 +164,15 @@ namespace Isidore.Render
             // Uses formulation in rtr pg.743 with some
             // modifications
 
+            // Widens the slab to allow for rounding, so that a ray can't slip
+            // between two boxes that share a face
+            halfLen = ConservativeExtent(center, halfLen, compOrig);
+
+            // A ray parallel to the slab is either always or never inside
+            // it (the divisions below give 0/0 for a ray in its face)
+            if (compDir == 0)
+                return Math.Abs(compOrig) <= halfLen;
+
             double tNear = (compOrig + halfLen) / compDir;
             double tFar = (compOrig - halfLen) / compDir;
 
@@ -177,6 +186,15 @@ namespace Isidore.Render
             return (t[0] <= t[1]);
         }
 
+        // Use the same scale-dependent rounding allowance for ray traversal
+        // and for assigning triangles to the boxes traversed by those rays.
+        internal static double ConservativeExtent(double center, double halfLen,
+            double originOffset = 0)
+        {
+            return halfLen + 1e-12 * (Math.Abs(center) + Math.Abs(originOffset) +
+                halfLen);
+        }
+
         /// <summary>
         /// Determines if the triangle represented by the points
         /// p0, p1, p2 overlaps with this box
@@ -188,6 +206,12 @@ namespace Isidore.Render
         /// false = no overlap </returns>
         public bool TriangleOverlap(Point p0, Point p1, Point p2)
         {
+            return TriangleOverlap(p0, p1, p2, halfLength);
+        }
+
+        internal bool TriangleOverlap(Point p0, Point p1, Point p2,
+            double[] extents)
+        {
             // Derived from Moller's AABB-triangle overlap 
 
             // Check 1: Overlapping bounding boxes
@@ -195,22 +219,22 @@ namespace Isidore.Render
             Point v0 = p0 - centerPoint;
             Point v1 = p1 - centerPoint;
             Point v2 = p2 - centerPoint;
-            if (!BoxTriangleBoxOverlap(v0, v1, v2)) return false;
+            if (!BoxTriangleBoxOverlap(v0, v1, v2, extents)) return false;
 
             // Check 2: Overlapping plane and AABB
             Vector edge0 = (Vector)(v1 - v0);
             Vector edge1 = (Vector)(v2 - v1);
             Vector normal = edge0.Cross(edge1);
             double d = -normal.Dot((Vector)v0);
-            if (!PlaneOverlap(normal, d)) return false;
+            if (!PlaneOverlap(normal, d, extents)) return false;
 
             // Check 3: Axis check
             Vector edge2 = (Vector)(v0 - v2);
             double[][] v012 = new double[3][];
             v012[0] = v0.Comp; v012[1] = v1.Comp;v012[2] = v2.Comp;
-            if (!TriangleAxisCheck(v012, edge0.Comp, 0)) return false;
-            if (!TriangleAxisCheck(v012, edge1.Comp, 1)) return false;
-            if (!TriangleAxisCheck(v012, edge2.Comp, 2)) return false;
+            if (!TriangleAxisCheck(v012, edge0.Comp, 0, extents)) return false;
+            if (!TriangleAxisCheck(v012, edge1.Comp, 1, extents)) return false;
+            if (!TriangleAxisCheck(v012, edge2.Comp, 2, extents)) return false;
 
             return true;
         }
@@ -223,9 +247,11 @@ namespace Isidore.Render
         /// is a separate vertex </param>
         /// <param name="edge"> Edge components </param>
         /// <param name="Axis"> Edge axis indicator </param>
+        /// <param name="halfLength"> Box extents for the overlap test </param>
         /// <returns> Flag: true = possible overlap, 
         /// false = no overlap </returns>
-        private bool TriangleAxisCheck(double[][] v012, double[] edge, int Axis)
+        private bool TriangleAxisCheck(double[][] v012, double[] edge, int Axis,
+            double[] halfLength)
         {
             for (int idx = 0; idx < 3; idx++)
             {
@@ -271,8 +297,10 @@ namespace Isidore.Render
         /// <param name="v0"> First triangle vertex position </param>
         /// <param name="v1"> Second triangle vertex position </param>
         /// <param name="v2"> Third triangle vertex position </param>
+        /// <param name="halfLength"> Box extents for the overlap test </param>
         /// <returns></returns>
-        private bool BoxTriangleBoxOverlap(Point v0, Point v1, Point v2)
+        private static bool BoxTriangleBoxOverlap(Point v0, Point v1, Point v2,
+            double[] halfLength)
         {
             for(int idx=0; idx<v0.Comp.Length; idx++)
             {
@@ -302,6 +330,11 @@ namespace Isidore.Render
         /// <param name="D"> Plane's D (Ax + By + Cz + D = 0) </param>
         /// <returns> Boolean flag: true = overlap </returns>
         public bool PlaneOverlap(Vector Normal, double D)
+        {
+            return PlaneOverlap(Normal, D, halfLength);
+        }
+
+        private static bool PlaneOverlap(Vector Normal, double D, double[] halfLength)
         {
             // Derived from Moller's AABB-triangle overlap code
 
@@ -349,14 +382,16 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Item CloneImp()
+        protected override Item CloneImp()
         {
             AABB newCopy = (AABB)MemberwiseClone();
 
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }

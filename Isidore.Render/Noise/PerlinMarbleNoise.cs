@@ -49,7 +49,7 @@ namespace Isidore.Render
         /// frequency </param>
         /// <param name="marbleDim"> Dimension to apply the marbling </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="shift"> Additional spatial offset applied to the 
         /// noise coordinates</param>
         /// <param name="multiplier"> Factor multiplied to the noise 
@@ -83,7 +83,7 @@ namespace Isidore.Render
         /// frequency </param>
         /// <param name="marbleDim"> Dimension to apply the marbling </param>
         /// <param name="lacunarity"> The texture spacing between frequencies
-        /// for each step up in frequency (Normally 0 &lt; x &lt;= 1) </param>
+        /// for each step up in frequency (Must be greater than 1) </param>
         /// <param name="noiseParams"> The noise parameters </param>
         public PerlinMarbleNoise(NoiseFunction noiseFunc, double minFreq,
             double maxFreq, double marbleMultiplier, double frequency,
@@ -134,8 +134,15 @@ namespace Isidore.Render
             double R = 0.3 + 0.6 * bright;
             double B = 0.6 + 0.4 * bright;
 
-            System.Drawing.Color color = System.Drawing.Color.FromArgb((int)R, (int)G, (int)B);
+            // The spline gives 0-1 (G slightly above); Color takes 0-255
+            System.Drawing.Color color = System.Drawing.Color.FromArgb(
+                ToByte(R), ToByte(G), ToByte(B));
             return color;
+        }
+
+        private static int ToByte(double unit)
+        {
+            return (int)Math.Round(Math.Max(0.0, Math.Min(1.0, unit)) * 255.0);
         }
 
         /// <summary>
@@ -151,7 +158,7 @@ namespace Isidore.Render
         /// Deep-copy clone of this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual PerlinTurbulenceNoise CloneImp()
+        protected override Noise CloneImp()
         {
             // Shallow copies from base
             PerlinMarbleNoise newCopy = base.CloneImp() as PerlinMarbleNoise;

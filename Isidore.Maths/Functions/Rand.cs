@@ -48,7 +48,9 @@ namespace Isidore.Maths
             double bmVal; // Box-Muller random variable
             if (odd)
             {
-                double r1 = base.NextDouble();
+                // NextDouble is in [0, 1); flipping it to (0, 1] keeps
+                // the log finite
+                double r1 = 1.0 - base.NextDouble();
                 root = Math.Sqrt(-2.0 * Math.Log(r1));
                 r2 = base.NextDouble();
                 bmVal = (root * Math.Cos(2.0 * Math.PI * r2));

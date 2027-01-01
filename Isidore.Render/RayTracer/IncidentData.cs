@@ -43,6 +43,11 @@ namespace Isidore.Render
         #endregion Fields & Properties
         #region Constructors
 
+        /// <summary>Records the path from a source to an intersection.</summary>
+        /// <param name="los">Whether the source has line of sight to the hit.</param>
+        /// <param name="travel">Distance from the source to the hit.</param>
+        /// <param name="propVec">Propagation direction, defaulting to positive Z.</param>
+        /// <param name="source">Source of the incident ray.</param>
         public IncidentData(bool los = false,
             double travel = double.PositiveInfinity,
             Vector propVec = null, Source source = null)

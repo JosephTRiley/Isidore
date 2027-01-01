@@ -118,7 +118,7 @@ namespace Isidore.Render
             ProceduralPoint pt0, pt1;
             double unitDist, smoothDist;
             Vector minDistDir;
-            double val = ProcessData(iPt, ray.IntersectData.Body.Local2World,
+            double val = ProcessData(iPt, ray.IntersectData.Local2World,
                 ray.Time, out pt0, out pt1, out unitDist, out smoothDist,
                 out minDistDir);
 
@@ -142,7 +142,7 @@ namespace Isidore.Render
 
                         // Turbulence associated with the mapped point
                         val = ProcessData(pPt,
-                            ray.IntersectData.Body.Local2World, ray.Time,
+                            ray.IntersectData.Local2World, ray.Time,
                             out pt0, out pt1, out unitDist, out smoothDist,
                             out minDistDir);
                         break;
@@ -153,7 +153,7 @@ namespace Isidore.Render
 
                         // Perturbed value
                         double valP = ProcessData(pPt,
-                            ray.IntersectData.Body.Local2World, ray.Time,
+                            ray.IntersectData.Local2World, ray.Time,
                             out pt0, out pt1, out unitDist, out smoothDist,
                             out minDistDir);
 
@@ -207,47 +207,8 @@ namespace Isidore.Render
         public Point PerturbPoint(Point iPt, double unitDist, Vector segDir, 
             double time)
         {
-            // Calculates the total shift vector
-            Vector sVec = perturbNoise.shift + perturbVel * time;
-
-            // Finds the texture value associated with the shifted location
-            double perturbMag = perturbNoise.GetVal(iPt, sVec);
-
-            // Finds the perturbation offset vector
-            Vector perturbOffset = perturbMag * segDir;
-
-            // Scales the perturbation value based on its location 
-            // along in the vector
-            double unitPlace = unitPlacement(unitDist);
-
-            // Finds the perturbation offset vector
-            Vector smoothOffset = perturbOffset * unitPlace;
-
-            // Perturbed point
-            Point pPt = iPt + (Point)perturbOffset;
-
-            Point sPt = iPt + (Point)smoothOffset;
-
-            return pPt;
-
-            //// Calculates the total shift vector
-            //var sVec = perturbNoise.shift + perturbVel * time;
-
-            //// Finds the texture value associated with the shifted location
-            //var perturbVal = perturbNoise.GetVal(iPt, sVec);
-
-            //// Scales the perturbation value based on its location 
-            //// along in the vector
-            //var unitPlace = unitPlacement(unitDist);
-            //var perturbMag = perturbVal * unitPlace;
-
-            //// Finds the perturbation offset vector
-            //var perturbOffset = perturbMag * segDir;
-
-            //// Perturbed point
-            //var pPt = iPt + (Point)perturbOffset;
-
-            //return pPt; 
+            Vector offset = PerturbVector(iPt, segDir, time) * unitPlacement(unitDist);
+            return iPt + (Point)offset;
         }
 
         /// <summary>
@@ -283,12 +244,18 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected ProceduralValue CloneImp()
+        protected override Material CloneImp()
         {
             // Shallow copies from base
             ProceduralMixingValue newCopy = (ProceduralMixingValue)base.CloneImp();
 
             // Deep-copies all data this is referenced by default
+            if (perturbNoise != null)
+                newCopy.perturbNoise = perturbNoise.Clone();
+            if (perturbVel != null)
+                newCopy.perturbVel = perturbVel.Clone();
+            if (perturbPoly != null)
+                newCopy.perturbPoly = perturbPoly.Clone();
 
             return newCopy;
         }

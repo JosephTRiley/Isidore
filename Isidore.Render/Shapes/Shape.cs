@@ -47,6 +47,8 @@ namespace Isidore.Render
             get { return useAlpha; }
             set { useAlpha = value; }
         }
+
+        /// <summary>Backing field for the <see cref="UseAlpha"/> switch.</summary>
         public bool useAlpha = true;
 
         /// <summary>
@@ -103,7 +105,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Body CloneImp()
+        protected override Item CloneImp()
         {
             //var newCopy = (Shape)base.CloneImp();
             Shape newCopy = (Shape)MemberwiseClone();

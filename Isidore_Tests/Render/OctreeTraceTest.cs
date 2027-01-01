@@ -12,6 +12,33 @@ namespace Isidore_Tests
     /// </summary>
     class OctreeTraceTest
     {
+        // Subdivision must retain both faces of an 8 mm pane, even when
+        // the rounded center of a child puts a face just outside its box.
+        internal static bool ThinPaneIntersections()
+        {
+            var vertices = new double[,] {
+                { -1, -1, .020 }, { 1, -1, .020 }, { 1, 1, .020 }, { -1, 1, .020 },
+                { -1, -1, .028 }, { 1, -1, .028 }, { 1, 1, .028 }, { -1, 1, .028 }
+            };
+            var facets = new int[,] {
+                { 0, 2, 1 }, { 0, 3, 2 }, { 4, 5, 6 }, { 4, 6, 7 }
+            };
+            var pane = new Mesh(facets, vertices, maxFacetPerOctBox: 1)
+                { IntersectBackFaces = true };
+            pane.AdvanceToTime(0, true);
+
+            // Start inside and shoot off the triangle diagonal in both directions.
+            foreach (int direction in new[] { 1, -1 })
+            {
+                var ray = new RenderRay(new Point(.134, .275, .024),
+                    new Vector(0, 0, direction));
+                if (!pane.Intersect(ref ray) ||
+                    !(Math.Abs(ray.IntersectData.Travel - .004) < 1e-12))
+                    return false;
+            }
+            return true;
+        }
+
         /// <summary>
         /// Runs a test for the AABB triangle overlap and octree
         /// sub-division
@@ -20,6 +47,8 @@ namespace Isidore_Tests
         public static bool Run()
         {            
             
+            if (!ThinPaneIntersections()) return false;
+
             Stopwatch watch = new Stopwatch();
 
             // Checks the triangle/AABB overlap test
@@ -92,7 +121,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) +
+            String matStr = Aids.ProjectDir(fname) +
                     "OutputData\\Render\\MeshTrace";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -104,7 +133,7 @@ namespace Isidore_Tests
             // This one doesn't
             matlab.PutWorkspaceData("posArray", "base", posArray);
             matlab.PutWorkspaceData("idxArray", "base", idxArray);
-            matlab.Execute("OctreeTraceCheck;");
+            if (!Aids.MatlabScript(matlab, "OctreeTraceCheck")) return false;
 
             ////////////////////////////////
             // Repeats for a mesh octbox  //
@@ -146,7 +175,7 @@ namespace Isidore_Tests
             // Finds output directory location
             matlab.PutWorkspaceData("posArray", "base", posArray);
             matlab.PutWorkspaceData("idxArray", "base", idxArray);
-            matlab.Execute("MeshOctreeTraceCheck;");
+            if (!Aids.MatlabScript(matlab, "MeshOctreeTraceCheck")) return false;
 
             return true;
         }

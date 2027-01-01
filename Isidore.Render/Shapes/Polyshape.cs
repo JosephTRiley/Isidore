@@ -178,6 +178,41 @@ namespace Isidore.Render
             Shapes.RemoveAt(index);
         }
 
+        /// <summary>
+        /// Clones this copy by performing a deep copy, including the
+        /// shapes it holds
+        /// </summary>
+        /// <returns> Clone copy of this instance </returns>
+        new public Polyshape Clone()
+        {
+            return (Polyshape)CloneImp();
+        }
+
+        /// <summary>
+        /// Clone implementation. Uses MemberwiseClone to perform a 
+        /// shallow copy, then deep-copies the shapes it holds
+        /// </summary>
+        /// <returns> Clone copy of this instance </returns>
+        protected override Item CloneImp()
+        {
+            Polyshape newCopy = (Polyshape)MemberwiseClone();
+
+            // Deep copy (the shared shape list is detached first, so
+            // copying the timeline does not reach the original's shapes)
+            newCopy.Shapes = null;
+            Shape baseCast = newCopy; // This is a shallow copy
+            DeepCopyOverride(ref baseCast);
+            if (Shapes != null)
+                newCopy.Shapes = Shapes.Clone();
+
+            // If the current time has been set, then this should set
+            // the interpolated members in the copy
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
+
+            return newCopy;
+        }
+
         #endregion Methods
     }
 }

@@ -70,12 +70,6 @@
     <Compile Include="Turbulence\TurbulentNoise.cs" />
     <Compile Include="Turbulence\TurbulencePointWFS.cs" />
     <None Include="Isidore.Models.cd" />
-    <None Include="Participatory Media\Cloud.cs" />
-    <None Include="Participatory Media\CloudBank.cs" />
-    <None Include="Participatory Media\Fire.cs" />
-    <None Include="Participatory Media\Smoke.cs" />
-    <None Include="Participatory Media\Sprite.cs" />
-    <None Include="Participatory Media\Sputter.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
