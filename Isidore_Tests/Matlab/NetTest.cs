@@ -81,9 +81,11 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.ExecutablePath).DirectoryName;
             String matStr = Aids.ProjectDir(fname) + "OutputData\\Matlab\\NetTest";
-            // Opens secession, moves to MatLab processing area
+            // Load the same assemblies as the running test, including in a
+            // clean Release snapshot where there is no Debug directory.
             MLApp.MLApp matlab = new MLApp.MLApp();
-            String resStr = matlab.Execute("cd('" + matStr + "');");
+            matlab.Execute("cd('" + matStr.Replace("'", "''") + "');");
+            matlab.PutWorkspaceData("isidoreBin", "base", fname);
             // Outputs data
             matlab.PutWorkspaceData("rArr", "base", rArr);
             matlab.PutWorkspaceData("reArr", "base", reArr);
