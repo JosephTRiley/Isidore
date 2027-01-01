@@ -268,7 +268,7 @@ namespace Isidore_Tests
             // Finds output directory location
             String fname = new FileInfo(System.Windows.Forms.Application.
                 ExecutablePath).DirectoryName;
-            String matStr = fname.Remove(fname.IndexOf("bin")) +
+            String matStr = Aids.ProjectDir(fname) +
                 "OutputData\\Render\\ProceduralTexture";
             // Opens secession, moves to MatLab processing area
             MLApp.MLApp matlab = new MLApp.MLApp();
@@ -302,7 +302,7 @@ namespace Isidore_Tests
             MatLab.Put(matlab, "textArr3", textArr3);
             MatLab.Put(matlab, "uArr3", uArr3);
             MatLab.Put(matlab, "vArr3", vArr3);
-            resStr = matlab.Execute("ProceduralTextureCheck");
+            if (!Aids.MatlabScript(matlab, "ProceduralTextureCheck")) return false;
 
             Console.WriteLine("\n Procedural Texture Check Passed");
 

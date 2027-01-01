@@ -33,13 +33,14 @@ namespace Isidore.Render
         /// Constructor
         /// </summary>
         /// <param name="Position"> Vertex position </param>
-        /// <param name="Normal"> Vertex normal </param>
+        /// <param name="Normal"> Vertex normal (null when there is none;
+        /// meshes then shade with the facet normal) </param>
         /// <param name="UV"> Vertex barycentric (UV) coordinates </param>
         public Vertex(Point Position = null, Normal Normal = null, 
             double[] UV = null)
         {
             this.Position = Position ?? Point.Zero(3);
-            this.Normal = Normal ?? Normal.Unit(3, 2);
+            this.Normal = Normal;
             this.UV = UV;
         }
 
@@ -55,7 +56,7 @@ namespace Isidore.Render
         public void Transform(Transform trans, bool inverse = false)
         {
             Position.Transform(trans, inverse);
-            Normal.Transform(trans, inverse);
+            Normal?.Transform(trans, inverse);
         }
 
         /// <summary>
@@ -79,9 +80,9 @@ namespace Isidore.Render
         public Vertex Clone()
         {
             if (UV == null)
-                return new Vertex(Position.Clone(), Normal.Clone());
+                return new Vertex(Position.Clone(), Normal?.Clone());
             else
-                return new Vertex(Position.Clone(), Normal.Clone(),
+                return new Vertex(Position.Clone(), Normal?.Clone(),
                     (double[])UV.Clone());
         }
 

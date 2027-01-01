@@ -171,10 +171,10 @@ namespace Isidore.Render
             // Converts the vertice arrays to a vertex list
             localVertices = new Vertices();
             var vplen1 = vertexPositions.GetLength(1);
-            var vnlen = vertexNormals.GetLength(0);
-            var vnlen1 = vertexNormals.GetLength(1);
-            var vtlen = vertexUV.GetLength(0);
-            var vtlen1 = vertexUV.GetLength(1);
+            var vnlen = vertexNormals?.GetLength(0) ?? 0;
+            var vnlen1 = vertexNormals?.GetLength(1) ?? 0;
+            var vtlen = vertexUV?.GetLength(0) ?? 0;
+            var vtlen1 = vertexUV?.GetLength(1) ?? 0;
             for(int vidx = 0; vidx < vertexPositions.GetLength(0); vidx++)
             {
                 // Vertex position
@@ -335,12 +335,20 @@ namespace Isidore.Render
                             // Intersect Point
                             Point iPt = ray.Propagate(travel);
 
-                            // Normal
+                            // Normal (interpolated from the vertex normals,
+                            // or the facet's own normal when a vertex has
+                            // none)
+                            Normal norm0 = globalVertices[Facets[facetIdx][0]].Normal;
+                            Normal norm1 = globalVertices[Facets[facetIdx][1]].Normal;
+                            Normal norm2 = globalVertices[Facets[facetIdx][2]].Normal;
                             Normal norm = new Normal();
-                            norm.Comp = baryInterpolate(fData.Item3,
-                                globalVertices[Facets[facetIdx][0]].Normal.Comp,
-                                globalVertices[Facets[facetIdx][1]].Normal.Comp,
-                                globalVertices[Facets[facetIdx][2]].Normal.Comp);
+                            if (norm0 == null || norm1 == null || norm2 == null)
+                                norm.Comp = (double[])normal[facetIdx].Comp.Clone();
+                            else
+                                norm.Comp = baryInterpolate(fData.Item3,
+                                    norm0.Comp, norm1.Comp, norm2.Comp);
+                            // (Interpolating unit normals shortens them)
+                            norm = norm.CopyNormalize();
 
                             // Cosine angle of incidence
                             double cosAngInc = -ray.Dir.Dot(norm);
@@ -369,9 +377,13 @@ namespace Isidore.Render
                     }
                 }
 
-                // If there has been an intersection, this 
-                // avoids tracing facets in boxes further away
-                if (intersected)
+                // If there has been an intersection nearer than the
+                // next box starts, no facet in a further box can be
+                // nearer, so this avoids tracing them. (A facet found
+                // in this box can be hit beyond it, so the next box
+                // must still be checked when it starts before the hit.)
+                if (intersected && (oIdx + 1 >= oData.Count ||
+                    ray.IntersectData.Travel <= oData[oIdx + 1].NearTravel))
                     break;
             }
 
@@ -504,7 +516,7 @@ namespace Isidore.Render
         /// transform </param>
         public void LocalTransform(Transform trans, bool inverse = false)
         {
-            localVertices.Transform(trans);
+            localVertices.Transform(trans, inverse);
         }
 
         /// <summary>
@@ -536,7 +548,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Shape CloneImp()
+        protected override Item CloneImp()
         {
             Mesh newCopy = (Mesh)MemberwiseClone();
 
@@ -565,23 +577,25 @@ namespace Isidore.Render
             //protected Vertices localVertices;
             copy.localVertices = localVertices.Clone();
 
+            // (The global members are null until AdvanceToTime is called)
+
             //protected Vertices globalVertices;
-            copy.globalVertices = globalVertices.Clone();
+            copy.globalVertices = globalVertices?.Clone();
 
             //public List<int[]> Facets;
             copy.Facets = Facets.Select(f => (int[])f.Clone()).ToList();
 
             //private Vector[] edge1;
-            copy.edge1 = edge1.Select(e => e.Clone()).ToArray();
+            copy.edge1 = edge1?.Select(e => e.Clone()).ToArray();
 
             //private Vector[] edge2;
-            copy.edge2 = edge2.Select(e => e.Clone()).ToArray();
+            copy.edge2 = edge2?.Select(e => e.Clone()).ToArray();
 
             //private Vector[] normal;
-            copy.normal = normal.Select(n => n.Clone()).ToArray();
+            copy.normal = normal?.Select(n => n.Clone()).ToArray();
 
             //private MeshOctree octree;
-            copy.octree = octree.Clone();
+            copy.octree = octree?.Clone();
     }
 
         #endregion Methods
