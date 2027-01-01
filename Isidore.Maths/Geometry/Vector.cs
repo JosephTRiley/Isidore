@@ -32,7 +32,7 @@ namespace Isidore.Maths
         /// Copy constructor
         /// </summary>
         /// <param name="v0"> Vector to copy </param>
-        public Vector(Vector v0) : this(v0.Comp) { }
+        public Vector(Vector v0) : this((double[])v0.Comp.Clone()) { }
 
         /// <summary>
         /// Casts a point into a vector
@@ -387,7 +387,7 @@ namespace Isidore.Maths
         /// <returns> Minimum vector </returns>
         public Vector Min(Vector v0, Vector v1)
         {
-            Vector v = new Vector(v0);
+            Vector v = v0.Clone();
             for (int idx = 0; idx < v0.Comp.Length; idx++)
                 v.Comp[idx] = (v.Comp[idx] > v1.Comp[idx]) ? 
                     v1.Comp[idx] : v.Comp[idx];
@@ -413,7 +413,7 @@ namespace Isidore.Maths
         /// <returns> Maximum vector </returns>
         public Vector Max(Vector v0, Vector v1)
         {
-            Vector v = new Vector(v0);
+            Vector v = v0.Clone();
             for (int idx = 0; idx < v0.Comp.Length; idx++)
                 v.Comp[idx] = (v.Comp[idx] < v1.Comp[idx]) ? 
                     v1.Comp[idx] : v.Comp[idx];
@@ -695,7 +695,12 @@ namespace Isidore.Maths
         /// <returns> Object's hash code </returns>
         public override int GetHashCode()
         {
-            return base.GetHashCode();
+            // Equal vectors must have equal hash codes, so the
+            // components are hashed (-0 as 0, since the two are equal)
+            int hash = Comp.Length;
+            foreach (double comp in Comp)
+                hash = unchecked(hash * 31 + (comp == 0 ? 0.0 : comp).GetHashCode());
+            return hash;
         }
 
         /// <summary>

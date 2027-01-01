@@ -17,6 +17,8 @@ namespace Isidore.Maths
         /// (false)
         /// </summary>
         public bool Animate = true;
+        protected object timelineLock = new object();
+        private bool sampledAnimate = true;
 
         /// <summary>
         /// Interpolation method.  Options: "linear" = linear transformation
@@ -39,7 +41,7 @@ namespace Isidore.Maths
         /// </summary>
         public double CurrentTime
         {
-            get { return currentTime; }
+            get { lock (timelineLock) return currentTime; }
         }
         /// <summary>
         /// Instance current time (Saves unnecessary interpolations)
@@ -53,10 +55,13 @@ namespace Isidore.Maths
         {
             get
             {
-                if (Animate)
-                    return currentValue;
-                else
-                    return values[0];
+                lock (timelineLock)
+                {
+                    if (Animate)
+                        return sampledAnimate || double.IsNaN(currentTime) ? currentValue : InterpolateToTime(currentTime);
+                    else
+                        return values[0];
+                }
             }
         }
         /// <summary>
@@ -73,12 +78,12 @@ namespace Isidore.Maths
         /// <summary>
         /// All values in the key frame animation
         /// </summary>
-        public T[] Values { get { return values; } }
+        public T[] Values { get { lock (timelineLock) return values; } }
 
         /// <summary>
         /// All time stamps corresponding to each value in Values
         /// </summary>
-        public double[] Times { get { return times; } }
+        public double[] Times { get { lock (timelineLock) return times; } }
 
         # endregion Fields & Properties
         # region Constructors
@@ -123,37 +128,25 @@ namespace Isidore.Maths
         /// transformation </param>
         public void AddKeys(T newValue, double timeStamp)
         {
-            // Casts to a list
-            List<T> lVals = values.ToList();
-            List<double> lTimes = times.ToList();
+            lock (timelineLock)
+            {
+                // Casts to a list
+                List<T> lVals = values.ToList();
+                List<double> lTimes = times.ToList();
 
-            // If the time is greater than the last time line, then adds on
-            if (timeStamp > times.GetLowerBound(0))
-            {
-                lVals.Add(newValue);
-                lTimes.Add(timeStamp);
-            }
-            else // Finds insert index
-            {
-                int idx = 0;
-                if (this.values.Length > 0)
-                    while (timeStamp > times[idx])
-                        idx++;
-                // if the time already exists, replaces
-                if (timeStamp == times[idx])
+                int index = lTimes.BinarySearch(timeStamp);
+                if (index >= 0)
+                    lVals[index] = newValue;
+                else
                 {
-                    lVals[idx] = newValue;
-                    lTimes[idx] = timeStamp;
+                    lTimes.Insert(~index, timeStamp);
+                    lVals.Insert(~index, newValue);
                 }
-                else // otherwise, inserts
-                {
-                    lVals.Insert(idx, newValue);
-                    lTimes.Insert(idx, timeStamp);
-                }
+                // Cast back to an array
+                values = lVals.ToArray();
+                times = lTimes.ToArray();
+                RefreshCurrentValue();
             }
-            // Cast back to an array
-            values = lVals.ToArray();
-            times = lTimes.ToArray();
         }
 
         /// <summary>
@@ -162,12 +155,16 @@ namespace Isidore.Maths
         /// <param name="idx"> Index of transform to remove </param>
         public void RemoveKeys(int idx)
         {
-            List<T> lVals = values.ToList();
-            List<double> lTimes = times.ToList();
-            lVals.RemoveAt(idx);
-            lTimes.RemoveAt(idx);
-            values = lVals.ToArray();
-            times = lTimes.ToArray();
+            lock (timelineLock)
+            {
+                List<T> lVals = values.ToList();
+                List<double> lTimes = times.ToList();
+                lVals.RemoveAt(idx);
+                lTimes.RemoveAt(idx);
+                values = lVals.ToArray();
+                times = lTimes.ToArray();
+                RefreshCurrentValue();
+            }
         }
 
         /// <summary>
@@ -179,29 +176,39 @@ namespace Isidore.Maths
         /// one </param>
         public void MergeKeys(KeyFrame<T> kf2)
         {
-            double thisCurrTime = currentTime;
-
-            List<double> timePts = times.ToList();
-
-            for (int idx = 0; idx < kf2.times.Length; idx++)
-                if (!timePts.Exists(x => x == kf2.times[idx]))
-                    timePts.Add(kf2.times[idx]);
-            timePts.Sort();
-            
-            T[] mVals = new T[timePts.Count];
-
-            for(int idx=0; idx<mVals.Length; idx++)
+            lock (kf2.timelineLock)
             {
-                //T tVals = kf2.InterpolateToTime(timePts[idx]);
-                //InterpolateToTime(timePts[idx]);
-                mVals[idx] = Maths.Operator.Multiply
-                    (kf2.InterpolateToTime(timePts[idx]),
-                    InterpolateToTime(timePts[idx]));       
+                // Writers replace the arrays, so the snapshot can sample them independently.
+                kf2 = (KeyFrame<T>)kf2.MemberwiseClone();
+                kf2.timelineLock = new object();
             }
+            lock (timelineLock)
+            {
+                double thisCurrTime = currentTime;
 
-            times = timePts.ToArray();
-            values = mVals;
-            InterpolateToTime(thisCurrTime);
+                List<double> timePts = times.ToList();
+
+                for (int idx = 0; idx < kf2.times.Length; idx++)
+                    if (!timePts.Exists(x => x == kf2.times[idx]))
+                        timePts.Add(kf2.times[idx]);
+                timePts.Sort();
+
+                T[] mVals = new T[timePts.Count];
+
+                for(int idx=0; idx<mVals.Length; idx++)
+                {
+                    //T tVals = kf2.InterpolateToTime(timePts[idx]);
+                    //InterpolateToTime(timePts[idx]);
+                    mVals[idx] = Maths.Operator.Multiply
+                        (kf2.InterpolateToTime(timePts[idx]),
+                        InterpolateToTime(timePts[idx]));
+                }
+
+                times = timePts.ToArray();
+                values = mVals;
+                currentTime = thisCurrTime;
+                RefreshCurrentValue();
+            }
         }
 
         /// <summary>
@@ -210,7 +217,11 @@ namespace Isidore.Maths
         /// <param name="scalar"> scalar value to multiply </param>
         public void Scale(T scalar)
         {
-            Operator.Multiply(scalar, values);
+            lock (timelineLock)
+            {
+                values = Operator.Multiply(scalar, values);
+                RefreshCurrentValue();
+            }
         }
 
         /// <summary>
@@ -219,7 +230,11 @@ namespace Isidore.Maths
         /// <param name="scalar"> scalar value to add </param>
         public void Offset(T scalar)
         {
-            Operator.Add(scalar, values);
+            lock (timelineLock)
+            {
+                values = Operator.Add(scalar, values);
+                RefreshCurrentValue();
+            }
         }
 
         /// <summary>
@@ -228,48 +243,50 @@ namespace Isidore.Maths
         /// </summary>
         /// <param name="timePt"> time point to interpolate to </param>
         /// <returns> Interpolated transform </returns>
-        public T InterpolateToTime(double timePt)
+        public virtual T InterpolateToTime(double timePt)
         {
-            // Avoid redundancy by saving the current time's transform
-            if (timePt == currentTime)
-                return currentValue;
-            currentTime = timePt;
-
-            // Outside bounds handler
-            if (timePt <= times[0] || !Animate)
-                currentValue = values[0];
-            else if (timePt >= times.Last())
-                currentValue = values.Last();
-            else
+            lock (timelineLock)
             {
-                // Finds closest matches
-                int idx = 0;
-                do {} while (times[++idx] <= timePt);
-                idx--;
+                // Avoid redundancy by saving the current time's transform
+                if (HasCachedSample(timePt))
+                    return currentValue;
 
-                // If on-point, don't interpolate
-                if (timePt == times[idx])
-                    currentValue = values[idx];
-                else // Linear interpolation
+                // Outside bounds handler
+                if (timePt <= times[0] || !Animate)
+                    currentValue = values[0];
+                else if (timePt >= times.Last())
+                    currentValue = values.Last();
+                else
                 {
-                    // Interpolation factor
-                    double fac = (timePt - times[idx]) /
-                         (times[idx + 1] - times[idx]);
+                    // Finds closest matches
+                    int idx = 0;
+                    do {} while (times[++idx] <= timePt);
+                    idx--;
 
-                    // Calls linear interpolation
-                    if (typeof(T) == typeof(Point))
+                    // If on-point, don't interpolate
+                    if (timePt == times[idx])
+                        currentValue = values[idx];
+                    else // Linear interpolation
                     {
-                        Point tempVal = Maths.Interpolate.Linear(
-                            values[idx] as Point, values[idx + 1] as Point,
-                            fac);
-                        currentValue = Operator.Convert<Point, T>(tempVal);
+                        // Interpolation factor
+                        double fac = (timePt - times[idx]) /
+                             (times[idx + 1] - times[idx]);
+
+                        // Calls linear interpolation
+                        if (typeof(T) == typeof(Point))
+                        {
+                            Point tempVal = Maths.Interpolate.Linear(
+                                values[idx] as Point, values[idx + 1] as Point,
+                                fac);
+                            currentValue = Operator.Convert<Point, T>(tempVal);
+                        }
+                        else
+                            currentValue = Maths.Interpolate.Linear(values[idx],
+                            values[idx + 1], fac);
                     }
-                    else
-                        currentValue = Maths.Interpolate.Linear(values[idx],
-                        values[idx + 1], fac);
                 }
+                return currentValue;
             }
-            return currentValue;
         }
 
         /// <summary>
@@ -278,10 +295,33 @@ namespace Isidore.Maths
         /// <returns> KeyFramePath clone </returns>
         public KeyFrame<T> Clone()
         {
-            KeyFrame<T> newPath = new KeyFrame<T>((T[])values.Clone(), 
-                (double[])times.Clone(), Interpolation);
-            newPath.Animate = Animate;
-            return newPath;
+            lock (timelineLock)
+            {
+                KeyFrame<T> newPath = new KeyFrame<T>((T[])values.Clone(),
+                    (double[])times.Clone(), Interpolation);
+                newPath.Animate = Animate;
+                return newPath;
+            }
+        }
+
+        /// <summary>Checks both inputs of the cached sample and records the requested state.</summary>
+        protected bool HasCachedSample(double time)
+        {
+            bool cached = time == currentTime && sampledAnimate == Animate;
+            currentTime = time;
+            sampledAnimate = Animate;
+            return cached;
+        }
+
+        /// <summary>Resamples the current time after a change to the key values.</summary>
+        protected void RefreshCurrentValue()
+        {
+            double time = currentTime;
+            currentTime = double.NaN;
+            if (times.Length == 0)
+                currentValue = default(T);
+            else if (!double.IsNaN(time))
+                InterpolateToTime(time);
         }
 
         # endregion Methods

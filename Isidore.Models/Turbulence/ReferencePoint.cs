@@ -79,7 +79,7 @@ namespace Isidore.Models
         /// <param name="referencePoints"> Points referenced by this 
         /// point </param>
         public ReferencePoint(Point pt0,
-            List<Point> referencePoints = null) : base(pt0.Comp)
+            List<Point> referencePoints = null) : base(pt0)
         {
             ReferencePoints = referencePoints ?? new List<Point>();
         }
@@ -116,11 +116,69 @@ namespace Isidore.Models
         /// <returns> Clone copy of this instance </returns>
         protected Point CloneImp()
         {
-            // Shallow copies from base
-            ReferencePoint newCopy = base.Clone() as ReferencePoint;
-            newCopy.ReferencePoints = ReferencePoints;
+            ReferencePoint newCopy = (ReferencePoint)MemberwiseClone();
+            newCopy.Comp = (double[])Comp.Clone();
+            // Keep the referenced points, but give each copy its own list.
+            if (ReferencePoints != null)
+                newCopy.ReferencePoints = new List<Point>(ReferencePoints);
 
             return newCopy;
+        }
+
+        // Copy all roots together so links across roots and cycles refer to
+        // the same copies. Use a queue instead of recursing down long chains.
+        internal static List<T> CloneGraph<T>(List<T> points) where T : ReferencePoint
+        {
+            var copies = new Dictionary<Point, Point>(new PointIdentityComparer());
+            var pending = new Queue<ReferencePoint>();
+
+            Point CopyPoint(Point point)
+            {
+                if (ReferenceEquals(point, null))
+                    return null;
+                if (copies.TryGetValue(point, out Point copy))
+                    return copy;
+
+                // These Clone methods hide one another. Select the most
+                // specific one to copy the noise and walk state as well.
+                if (point is TurbulencePointWFS walk)
+                    copy = walk.Clone();
+                else if (point is ReferencePoint reference)
+                    copy = reference.Clone();
+                else
+                    copy = point.Clone();
+
+                copies.Add(point, copy);
+                if (copy is ReferencePoint node && node.ReferencePoints != null)
+                    pending.Enqueue(node);
+                return copy;
+            }
+
+            var roots = points.ConvertAll(p => (T)CopyPoint(p));
+            while (pending.Count > 0)
+            {
+                // ReferencePoint.Clone gives us a private list that still
+                // points to the originals. Redirect each link exactly once.
+                var links = pending.Dequeue().ReferencePoints;
+                for (int i = 0; i < links.Count; i++)
+                    links[i] = CopyPoint(links[i]);
+            }
+
+            return roots;
+        }
+
+        // Distinct points may have identical coordinates.
+        private sealed class PointIdentityComparer : IEqualityComparer<Point>
+        {
+            public bool Equals(Point x, Point y)
+            {
+                return ReferenceEquals(x, y);
+            }
+
+            public int GetHashCode(Point point)
+            {
+                return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(point);
+            }
         }
 
         #endregion Methods

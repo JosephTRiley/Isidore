@@ -103,7 +103,7 @@ namespace Isidore.Render
         /// <summary>
         /// Creates a tree of subspace for this octree instance
         /// </summary>
-        new public void Subdivide()
+        public override void Subdivide()
         {
             OctBox[] cBox = Subdivide(this);
             childBoxes = new MeshOctBox[cBox.Length];
@@ -124,14 +124,16 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected OctBox CloneImp()
+        protected override Item CloneImp()
         {
             MeshOctBox newCopy = (MeshOctBox)MemberwiseClone();
 
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }
@@ -148,9 +150,8 @@ namespace Isidore.Render
             DeepCopyOverride(ref baseCast);
 
             // public List<int> FacetOverlap;
-            List<int> newList = new List<int>();
-            FacetOverlap.ForEach(n => newList.Add(n));
-            copy.FacetOverlap = newList;
+            if (FacetOverlap != null)
+                copy.FacetOverlap = new List<int>(FacetOverlap);
         }
 
         #endregion Methods

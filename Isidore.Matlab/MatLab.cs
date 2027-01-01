@@ -19,10 +19,8 @@ namespace Isidore.Matlab
         /// <param name="Arr"> Data array to pass to MatLab </param>
         public static void Put<T>(MLApp.MLApp matlab, string name, T[,] Arr)
         {
-            // Transposes array
-            T[,] tArr = Isidore.Maths.Arr.Transpose(Arr);
-            // Pushes it to MatLab
-            matlab.PutWorkspaceData(name, "base", tArr);
+            // Transposes array and pushes it to MatLab
+            PutValue(matlab, name, Isidore.Maths.Arr.Transpose(Arr));
         }
 
         /// <summary>
@@ -34,7 +32,7 @@ namespace Isidore.Matlab
         /// <param name="Arr"> Data array to pass to MatLab </param>
         public static void Put<T>(MLApp.MLApp matlab, string name, T[] Arr)
         {
-            matlab.PutWorkspaceData(name, "base", Arr);
+            PutValue(matlab, name, Arr);
         }
 
         /// <summary>
@@ -46,53 +44,93 @@ namespace Isidore.Matlab
         /// <param name="val"> Variable to pass to MatLab </param>
         public static void Put<T>(MLApp.MLApp matlab, string name, T val)
         {
-            matlab.PutWorkspaceData(name, "base", val);
+            PutValue(matlab, name, val);
         }
 
-        // This is cool but needs more work, there's a problem in that
-        // the array has to be reshaped using
-        // arr = reshape(arr1, [ size(end:-1:1)]);
+        /// <summary>
+        /// Uploads a rectangular numeric array as doubles without transposing
+        /// any dimensions. A one-dimensional array becomes a column vector.
+        /// Fractional decimal values are rounded to double precision.
+        /// </summary>
+        /// <param name="matlab">MATLAB COM instance.</param>
+        /// <param name="name">Destination variable in the base workspace.</param>
+        /// <param name="value">Array of integers, floats, doubles or decimals.</param>
+        /// <exception cref="OverflowException">An integer cannot be represented
+        /// exactly as a double.</exception>
+        public static void Put2(MLApp.MLApp matlab, string name, Array value)
+        {
+            ValidateName(name);
+            if (value == null)
+                throw new ArgumentNullException(nameof(value));
+            Type element = value.GetType().GetElementType();
+            TypeCode code = Type.GetTypeCode(element);
+            if (element.IsEnum || code < TypeCode.SByte || code > TypeCode.Decimal)
+                throw new ArgumentException("Expected a rectangular numeric array.", nameof(value));
+            if (matlab == null)
+                throw new ArgumentNullException(nameof(matlab));
 
-        ///// <summary>
-        ///// Passes a variable to MatLab.  If the variable is an array, it 
-        ///// will be passed as type double
-        ///// </summary>
-        ///// <typeparam name="T"> Data type </typeparam>
-        ///// <param name="matlab"> MatLab COM instance </param>
-        ///// <param name="name"> Data variable name to use in 
-        ///// MatLab </param>
-        ///// <param name="val"> Variable to pass to MatLab </param>
-        //public static void Put2<T>(MLApp.MLApp matlab, string name, T val)
-        //{
-        //    Type vtype = val.GetType();
-        //    Type etype = vtype.GetElementType();
-        //    if(vtype.IsArray)
-        //    {
-        //        // Converts the array to an Array type
-        //        Array arr = val as Array;
+            int[] shape = new int[Math.Max(2, value.Rank)];
+            shape[1] = 1;
+            for (int axis = 0; axis < value.Rank; axis++)
+                shape[axis] = value.GetLength(axis);
+            string dimensions = string.Join(",", shape);
 
-        //        // Gets sizing information                    
-        //        int rank = arr.Rank;
-        //        int len = arr.Length;
-        //        int[] size = new int[rank];
-        //        for (int idx = 0; idx < rank; idx++)
-        //            size[idx] = arr.GetLength(idx);
+            // An empty COM array cannot reliably convey which axes are empty.
+            if (value.Length == 0)
+            {
+                ExecuteChecked(matlab, $"{name}=zeros([{dimensions}]);");
+                return;
+            }
 
-        //        // Converts the array to a 1-D double array
-        //        var arr1 = arr.Cast<double>().ToArray();
-        //        Array.Reverse(arr1); // Fixes problems rebuilding array
-        //        // Pushes to Matlab
-        //        matlab.PutWorkspaceData("arr1", "base", arr1);
+            // MATLAB reshape consumes the first index fastest. CLR array
+            // enumeration would vary the last index fastest instead.
+            var column = new double[value.Length, 1];
+            var indices = new int[value.Rank];
+            for (int axis = 0; axis < value.Rank; axis++)
+                indices[axis] = value.GetLowerBound(axis);
+            for (int i = 0; i < value.Length; i++)
+            {
+                object item = value.GetValue(indices);
+                if (code == TypeCode.Int64 || code == TypeCode.UInt64 || code == TypeCode.Decimal)
+                    CheckIntegerPrecision(Convert.ToDecimal(item));
+                column[i, 0] = Convert.ToDouble(item);
+                for (int axis = 0; axis < value.Rank; axis++)
+                {
+                    if (indices[axis] < value.GetUpperBound(axis))
+                    {
+                        indices[axis]++;
+                        break;
+                    }
+                    indices[axis] = value.GetLowerBound(axis);
+                }
+            }
 
-        //        // Reshapes array
-        //        var str = name +"=reshape(arr1,
-        //          [" + string.Join(",", size) + "]);";
-        //        matlab.Execute(str);
-        //        matlab.Execute("clear arr1;");
-        //    }
-        //    else
-        //        matlab.PutWorkspaceData(name, "base", val);
-        //}
+            string prefix = "isidorePut" + Guid.NewGuid().ToString("N");
+            try
+            {
+                Upload(matlab, prefix, column, temp =>
+                    $"{name}=reshape({temp},[{dimensions}]);");
+            }
+            finally
+            {
+                matlab.Execute($"clear {prefix}*;");
+            }
+        }
+
+        private static void CheckIntegerPrecision(decimal number)
+        {
+            // Beyond 2^53, exact integers must have enough trailing zero bits
+            // to fit the double significand. Still allow exact powers of two.
+            if (decimal.Truncate(number) != number)
+                return;
+            decimal magnitude = Math.Abs(number);
+            while (magnitude > 9007199254740992m)
+            {
+                if (magnitude % 2 != 0)
+                    throw new OverflowException($"Cannot represent {number} exactly as a MATLAB double.");
+                magnitude /= 2;
+            }
+        }
 
         /// <summary>
         /// Appends a data array to an existing array in MatLab, 
@@ -107,23 +145,18 @@ namespace Isidore.Matlab
         public static void Append<T>(MLApp.MLApp matlab, 
             string name, T[,] Arr)
         {
-            // Transposes array
-            T[,] tArr = Isidore.Maths.Arr.Transpose(Arr);
-            // Pushes it to MatLab
-            matlab.Execute("isThere = exist('" + name + "','var');");
-            double isThere = matlab.GetVariable("isThere", "base");
-            if (isThere == 1)
+            ValidateName(name);
+            string prefix = "isidoreFrame" + Guid.NewGuid().ToString("N");
+            try
             {
-                matlab.PutWorkspaceData(name + "Tmp", "base", Arr);
-                matlab.Execute(name + "=cat(3," + name + "," + 
-                    name + "Tmp);");
-                matlab.Execute("clear " + name + "Tmp;");
+                Upload(matlab, prefix, Isidore.Maths.Arr.Transpose(Arr), frame =>
+                    $"if exist('{name}','var'), {name}=cat(3,{name},{frame}); " +
+                    $"else, {name}={frame}; end;");
             }
-            else
+            finally
             {
-                matlab.PutWorkspaceData(name, "base", Arr);
+                matlab.Execute($"clear {prefix}*;");
             }
-            matlab.Execute("clear isThere");
         }
 
         /// <summary>
@@ -138,19 +171,18 @@ namespace Isidore.Matlab
         public static void Append<T>(MLApp.MLApp matlab, string name,
             T Val)
         {
-            matlab.Execute("isThere = exist('" + name + "','var');");
-            double isThere = matlab.GetVariable("isThere", "base");
-            if (isThere == 1)
+            ValidateName(name);
+            string prefix = "isidoreValue" + Guid.NewGuid().ToString("N");
+            try
             {
-                matlab.PutWorkspaceData(name + "Tmp", "base", Val);
-                matlab.Execute(name + "=[" + name + "," + name + "Tmp];");
-                matlab.Execute("clear " + name + "Tmp;");
+                Upload(matlab, prefix, Val, value =>
+                    $"if exist('{name}','var'), {name}=[{name},{value}]; " +
+                    $"else, {name}={value}; end;");
             }
-            else
+            finally
             {
-                matlab.PutWorkspaceData(name, "base", Val);
+                matlab.Execute($"clear {prefix}*;");
             }
-            matlab.Execute("clear isThere");
         }
 
         /// <summary>
@@ -170,40 +202,36 @@ namespace Isidore.Matlab
             int xLen = Arr3D.GetLength(0);
             int yLen = Arr3D.GetLength(1);
             int fLen = Arr3D.GetLength(2);
-            string varStr = string.Format("{0}=zeros({1:d},{2:d},{3:d});", 
-                name, yLen, xLen, fLen);
-            matlab.Execute(varStr);
-            // Transposes each frame
-            //for (int fI = 0; fI < fLen; fI++)
-            //{
-            //    double[,] frame = new double[yLen, xLen];
-            //    for (int xI = 0; xI < xLen; xI++)
-            //        for (int yI = 0; yI < yLen; yI++)
-            //            frame[yI, xI] = Convert.ToDouble(
-            //              Arr3D[xI, yI, fI]);
-            //    //frame[yI, xI] = convert(Arr3D[xI, yI, fI]);
-            //    // Pushes it to MatLab
-            //    matlab.PutWorkspaceData(name + "f", "base", frame);
-            //    string eStr = name + "(:,:," + fI + "+1)=" + name + "f;";
-            //    matlab.Execute(eStr);
-            //}
-            for (int fI = 0; fI < fLen; fI++)
+            ValidateName(name);
+            string id = Guid.NewGuid().ToString("N");
+            string volume = "isidoreVolume" + id;
+            string slice = "isidoreSlice" + id;
+            try
             {
-                double[,] frame = new double[yLen, xLen];
-                for (int xI = 0; xI < xLen; xI++)
-                    for (int yI = 0; yI < yLen; yI++)
-                        frame[yI, xI] = convert(Arr3D[xI, yI, fI]);
-                // Pushes it to MatLab
-                matlab.PutWorkspaceData(name + "f", "base", frame);
-                string eStr = name + "(:,:," + fI + "+1)=" + name + "f;";
-                matlab.Execute(eStr);
+                ExecuteChecked(matlab, $"{volume}=zeros({yLen},{xLen},{fLen});");
+                for (int fI = 0; fI < fLen; fI++)
+                {
+                    double[,] frame = new double[yLen, xLen];
+                    for (int xI = 0; xI < xLen; xI++)
+                        for (int yI = 0; yI < yLen; yI++)
+                            frame[yI, xI] = convert(Arr3D[xI, yI, fI]);
+                    // Pushes it to MatLab
+                    int f = fI + 1;
+                    Upload(matlab, $"{slice}f{fI}", frame, uploaded =>
+                        $"{volume}(:,:,{f})={uploaded}; clear {uploaded};");
+                }
+                ExecuteChecked(matlab, $"{name}={volume};");
             }
-            matlab.Execute("clear " + name + "f;");
+            finally
+            {
+                matlab.Execute($"clear {volume} {slice}*;");
+            }
         }
 
         /// <summary>
-        /// Passes a data array into MatLab, transposes 1st and 2nd 
-        /// dimensions to match MatLab's format
+        /// Passes a data array into MatLab, keeping the order of all
+        /// four dimensions (unlike the 3D overload, which transposes 
+        /// the 1st and 2nd)
         /// </summary>
         /// <typeparam name="T"> Data type </typeparam>
         /// <param name="matlab"> MatLab COM instance </param>
@@ -219,24 +247,31 @@ namespace Isidore.Matlab
             int len1 = Arr4D.GetLength(1);
             int len2 = Arr4D.GetLength(2);
             int len3 = Arr4D.GetLength(3);
-            string varStr = string.Format(
-                "{0}=zeros({1:d},{2:d},{3:d},{4:d});",
-                name, len0, len1, len2, len3);
-            matlab.Execute(varStr);
-            for (int i3 = 0; i3 < len3; i3++)
-                for (int i2 = 0; i2 < len2; i2++)
-                {
-                    double[,] frame = new double[len0, len1];
-                    for (int i1 = 0; i1 < len1; i1++)
-                        for (int i0 = 0; i0 < len0; i0++)
-                            frame[i0, i1] = convert(Arr4D[i0, i1, i2, i3]);
-                    // Pushes it to MatLab
-                    matlab.PutWorkspaceData(name + "0", "base", frame);
-                    string eStr = name + "(:,:," + i2 + "+1," + i3 + "+1)=" 
-                        + name + "0;";
-                    matlab.Execute(eStr);
-                }
-            matlab.Execute("clear " + name + "0;");
+            ValidateName(name);
+            string id = Guid.NewGuid().ToString("N");
+            string volume = "isidoreVolume" + id;
+            string slice = "isidoreSlice" + id;
+            try
+            {
+                ExecuteChecked(matlab, $"{volume}=zeros({len0},{len1},{len2},{len3});");
+                for (int i3 = 0; i3 < len3; i3++)
+                    for (int i2 = 0; i2 < len2; i2++)
+                    {
+                        double[,] frame = new double[len0, len1];
+                        for (int i1 = 0; i1 < len1; i1++)
+                            for (int i0 = 0; i0 < len0; i0++)
+                                frame[i0, i1] = convert(Arr4D[i0, i1, i2, i3]);
+                        // Pushes it to MatLab
+                        int f2 = i2 + 1, f3 = i3 + 1;
+                        Upload(matlab, $"{slice}f{i2}_{i3}", frame, uploaded =>
+                            $"{volume}(:,:,{f2},{f3})={uploaded}; clear {uploaded};");
+                    }
+                ExecuteChecked(matlab, $"{name}={volume};");
+            }
+            finally
+            {
+                matlab.Execute($"clear {volume} {slice}*;");
+            }
         }
 
         /// <summary>
@@ -249,7 +284,11 @@ namespace Isidore.Matlab
         public static double[] Get(MLApp.MLApp matlab, string variable, 
             string workspace)
         {
-            double[,] m = matlab.GetVariable(variable, workspace);
+            // MatLab hands a one-element variable back as a plain double
+            object result = matlab.GetVariable(variable, workspace);
+            if (result is double scalar)
+                return new double[] { scalar };
+            double[,] m = (double[,])result;
             int d0 = m.GetLength(0);
             int d1 = m.GetLength(1);
 
@@ -279,16 +318,93 @@ namespace Isidore.Matlab
         /// <returns> Array of data extracted in MatLab </returns>
         public static double[,] Read(string fileName, string variable)
         {
-            DirectoryInfo di = new DirectoryInfo("./");
-            String strAppDir = di.FullName;
-            MLApp.MLApp matlab = new MLApp.MLApp();
-            matlab.Execute("cd '" + strAppDir + "';");
+            string path = Path.GetFullPath(fileName).Replace("'", "''");
+            string field = variable.Replace("'", "''");
+            string temp = "isidoreMat" + Guid.NewGuid().ToString("N");
+            var server = Type.GetTypeFromProgID("Matlab.Application.Single", true);
+            var matlab = (MLApp.MLApp)Activator.CreateInstance(server);
+            try
+            {
+                ExecuteChecked(matlab, $"{temp}=load('{path}','{field}'); {temp}={temp}.('{field}');");
+                object result = matlab.GetVariable(temp, "base");
+                if (result is double scalar)
+                    return new double[,] { { scalar } };
+                return (double[,])result;
+            }
+            finally
+            {
+                try { matlab.Quit(); }
+                finally { System.Runtime.InteropServices.Marshal.ReleaseComObject(matlab); }
+            }
+        }
 
-            double[,] m = matlab.GetVariable(variable, "base");
+        private const int UploadAttempts = 10;
 
-            matlab.Quit();
+        /// <summary>
+        /// Puts a value into the MatLab base workspace under a temporary
+        /// name and runs a command that uses it. While MatLab is still
+        /// drawing figures, PutWorkspaceData can return without the
+        /// variable being there when the next command runs. The command
+        /// therefore runs only if the variable exists, checked in the same
+        /// statement, and a missing upload is retried under a fresh name
+        /// (so a late arrival cannot overwrite newer data).
+        /// </summary>
+        /// <param name="matlab"> MatLab COM instance </param>
+        /// <param name="prefix"> Temporary variable name prefix </param>
+        /// <param name="value"> Value to upload </param>
+        /// <param name="command"> Builds the command from the temporary
+        /// variable name </param>
+        private static void Upload(MLApp.MLApp matlab, string prefix, object value,
+            Func<string, string> command)
+        {
+            string done = "isidoreDone" + Guid.NewGuid().ToString("N");
+            for (int attempt = 1; attempt <= UploadAttempts; attempt++)
+            {
+                string temp = prefix + "_" + attempt;
+                matlab.PutWorkspaceData(temp, "base", value);
+                string output = ExecuteChecked(matlab,
+                    $"if exist('{temp}','var'), {command(temp)} disp('{done}'); end;");
+                if (output.Contains(done))
+                    return;
+                matlab.Execute("drawnow;");
+            }
+            throw new InvalidOperationException(
+                $"MATLAB did not receive the data after {UploadAttempts} attempts.");
+        }
 
-            return m;
+        private static void PutValue(MLApp.MLApp matlab, string name, object value)
+        {
+            ValidateName(name);
+            string prefix = "isidorePut" + Guid.NewGuid().ToString("N");
+            try
+            {
+                Upload(matlab, prefix, value, temp => $"{name}={temp};");
+            }
+            finally
+            {
+                matlab.Execute($"clear {prefix}*;");
+            }
+        }
+
+        private static void ValidateName(string name)
+        {
+            if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z][A-Za-z0-9_]*\z"))
+                throw new ArgumentException("Expected a MATLAB variable name.", nameof(name));
+        }
+
+        /// <summary>
+        /// Runs a command, throwing if it raises a MatLab error
+        /// </summary>
+        /// <returns> The command's output </returns>
+        private static string ExecuteChecked(MLApp.MLApp matlab, string command)
+        {
+            string exception = "isidoreError" + Guid.NewGuid().ToString("N");
+            string output = matlab.Execute($"try, {command} catch {exception}, " +
+                $"disp(['{exception}' {exception}.message]); clear {exception}; end;") ?? "";
+            int at = output.IndexOf(exception, StringComparison.Ordinal);
+            if (at >= 0)
+                throw new InvalidOperationException(output.Substring(at + exception.Length).Trim());
+            return output;
         }
     }
 }
