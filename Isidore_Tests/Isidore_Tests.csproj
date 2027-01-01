@@ -148,6 +148,8 @@
     <Compile Include="Render\OPDTest.cs" />
     <Compile Include="Render\StainedGlassTest.cs" />
     <Compile Include="Render\StainedGlassPreview.cs" />
+    <Compile Include="Render\StainedGlassRoom.cs" />
+    <Compile Include="Render\StainedGlassFilm.cs" />
     <Compile Include="Render\ShapeTraceMesh.cs" />
     <Compile Include="Render\VolumeTraceVoxel.cs" />
     <Compile Include="Render\VolumeTests.cs" />

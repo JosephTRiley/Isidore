@@ -27,10 +27,22 @@ namespace Isidore_Tests
             ("jade",   .630, 107.35, new[] { .230, .560, .008 })
         };
 
-        public static bool Run() => Run(false, false);
+        internal enum ImageMode { None, Preview, Full }
 
-        public static bool Run(bool gpu, bool preview)
+        public static bool Run() => Run(false, ImageMode.None);
+
+        public static bool Run(bool gpu, bool preview) =>
+            Run(gpu, preview ? ImageMode.Preview : ImageMode.None);
+
+        internal static bool Run(bool gpu, ImageMode image)
         {
+#if !REALISTIC_GLASS
+            if (image == ImageMode.Full)
+            {
+                Console.Error.WriteLine("--full requires lighting and realistic glass. Use a dev build or choose --preview.");
+                return false;
+            }
+#endif
             try
             {
                 var scene = new Scene();
@@ -57,6 +69,8 @@ namespace Isidore_Tests
                         shape.Materials.Add(new MaterialStack(glass));
                     }
 #if REALISTIC_GLASS
+                    else if (image == ImageMode.Full)
+                        shape.Materials.Add(new MaterialStack(new RoomSurface(shape.Name)));
                     else if (shape.Name.StartsWith("floor", StringComparison.Ordinal))
                     {
                         var matte = new Reflector(new Reflectance(Wave, new[] { .1, .1, .1 }));
@@ -67,11 +81,15 @@ namespace Isidore_Tests
                 scene.Bodies.Add(room);
 #if REALISTIC_GLASS
                 scene.Sources.Add(new PointSource(new Point(-31, 50, 41), 4 * Math.PI * 5200 * 25));
+                if (image == ImageMode.Full)
+                    scene.Sources.Add(new PointSource(new Point(-2, 5.6, -4.1), 4 * Math.PI * 32 * .73));
 #endif
                 scene.AdvanceToTime(0, true);
                 CheckPanes(scene);
-                if (preview) SavePreview(scene);
+                if (image != ImageMode.None) SaveImage(scene, image, gpu);
 #if REALISTIC_GLASS
+                // The floor ratio isolates the exterior lamp through the ruby pane.
+                if (image == ImageMode.Full) scene.Sources[1].On = false;
                 CheckFloor(scene, window);
 #endif
 #if GPU_TRACER
