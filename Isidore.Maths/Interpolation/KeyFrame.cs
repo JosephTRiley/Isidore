@@ -17,6 +17,10 @@ namespace Isidore.Maths
         /// (false)
         /// </summary>
         public bool Animate = true;
+
+        /// <summary>
+        /// Synchronizes access to this timeline and its cached sample.
+        /// </summary>
         protected object timelineLock = new object();
         private bool sampledAnimate = true;
 
