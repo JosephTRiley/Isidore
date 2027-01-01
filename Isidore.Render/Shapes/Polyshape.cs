@@ -141,6 +141,8 @@ namespace Isidore.Render
                         intersect = true;
                 }
 
+            if (intersect)
+                ray.IntersectData.Owner = this;
             return intersect;
         }
 
@@ -151,13 +153,23 @@ namespace Isidore.Render
         /// <param name="ray"> Render ray instance </param>
         public override void ApplyMaterials(ref RenderRay ray)
         {
-            Shape shape = (Shape)ray.IntersectData.Body;
-            // Uses the intersected shape if it has materials
-            // Otherwise uses the polyshape
-            if (shape.Materials.Count > 0)
+            Shape shape = MaterialPart(ray);
+            if (shape != null)
                 shape.ApplyMaterials(ref ray);
             else
                 base.ApplyMaterials(ref ray);
+        }
+
+        private Shape MaterialPart(RenderRay ray)
+        {
+            var part = ray.IntersectData.Body as Shape;
+            return part != this && part?.Materials?.Count > 0 ? part : null;
+        }
+
+        /// <inheritdoc/>
+        public override System.Collections.Generic.IEnumerable<Material> MaterialsAt(RenderRay ray)
+        {
+            return MaterialPart(ray)?.MaterialsAt(ray) ?? base.MaterialsAt(ray);
         }
 
         /// <summary>
@@ -176,6 +188,41 @@ namespace Isidore.Render
         public void RemoveAt(int index)
         {
             Shapes.RemoveAt(index);
+        }
+
+        /// <summary>
+        /// Clones this copy by performing a deep copy, including the
+        /// shapes it holds
+        /// </summary>
+        /// <returns> Clone copy of this instance </returns>
+        new public Polyshape Clone()
+        {
+            return (Polyshape)CloneImp();
+        }
+
+        /// <summary>
+        /// Clone implementation. Uses MemberwiseClone to perform a 
+        /// shallow copy, then deep-copies the shapes it holds
+        /// </summary>
+        /// <returns> Clone copy of this instance </returns>
+        protected override Item CloneImp()
+        {
+            Polyshape newCopy = (Polyshape)MemberwiseClone();
+
+            // Deep copy (the shared shape list is detached first, so
+            // copying the timeline does not reach the original's shapes)
+            newCopy.Shapes = null;
+            Shape baseCast = newCopy; // This is a shallow copy
+            DeepCopyOverride(ref baseCast);
+            if (Shapes != null)
+                newCopy.Shapes = Shapes.Clone();
+
+            // If the current time has been set, then this should set
+            // the interpolated members in the copy
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
+
+            return newCopy;
         }
 
         #endregion Methods

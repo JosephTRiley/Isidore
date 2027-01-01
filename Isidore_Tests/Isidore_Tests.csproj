@@ -69,6 +69,15 @@
     <ErrorReport>prompt</ErrorReport>
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
   </PropertyGroup>
+  <PropertyGroup>
+    <DefineConstants Condition="Exists('..\Isidore.Render\RayTracer\GlassPath.cs')">$(DefineConstants);REALISTIC_GLASS</DefineConstants>
+    <DefineConstants Condition="Exists('..\Isidore.Render\RayTracer\GpuTracer.cs')">$(DefineConstants);GPU_TRACER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Inputs\StainedGlass\*.obj;Inputs\StainedGlass\window.mtl;Inputs\StainedGlass\NAVIS-LICENSE.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="Rhino3dmIO, Version=5.1.30000.14, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\packages\Rhino3dmIO.dll-AnyCPU-Windows.5.1.30000.25\lib\net40\Rhino3dmIO.dll</HintPath>
@@ -89,9 +98,13 @@
     <Compile Include="CodingExamples\BitShifts.cs" />
     <Compile Include="CodingExamples\Castings.cs" />
     <Compile Include="CodingExamples\CodingExamples.cs" />
+    <Compile Include="ImgProcess\CannyTest.cs" />
+    <Compile Include="ImgProcess\ContourTest.cs" />
+    <Compile Include="ImgProcess\ImgProcessTests.cs" />
     <Compile Include="Loader\Loader.cs" />
     <Compile Include="Loader\Rhino3D_Read.cs" />
     <Compile Include="Loader\OBJ_Read.cs" />
+    <Compile Include="Loader\TecplotTest.cs" />
     <Compile Include="Maths\ArrShuffle.cs" />
     <Compile Include="Maths\ArrInverse.cs" />
     <Compile Include="Maths\Arrs.cs" />
@@ -99,6 +112,7 @@
     <Compile Include="Matlab\MatlabTests.cs" />
     <Compile Include="Matlab\NetTest.cs" />
     <Compile Include="Models\ReferencePointTurbulenceTest.cs" />
+    <Compile Include="Models\ReferenceTurbulenceMaterialTest.cs" />
     <Compile Include="Models\ScatterPointTurbulenceTest.cs" />
     <Compile Include="Models\TurbulencePointWFSTest.cs" />
     <Compile Include="Models\TurbulentNoiseTest.cs" />
@@ -130,6 +144,12 @@
     <Compile Include="Render\PropertyTest.cs" />
     <Compile Include="Render\ClassTest.cs" />
     <Compile Include="Render\OctreeTraceTest.cs" />
+    <Compile Include="Render\OBBTest.cs" />
+    <Compile Include="Render\OPDTest.cs" />
+    <Compile Include="Render\StainedGlassTest.cs" />
+    <Compile Include="Render\StainedGlassPreview.cs" />
+    <Compile Include="Render\StainedGlassRoom.cs" />
+    <Compile Include="Render\StainedGlassFilm.cs" />
     <Compile Include="Render\ShapeTraceMesh.cs" />
     <Compile Include="Render\VolumeTraceVoxel.cs" />
     <Compile Include="Render\VolumeTests.cs" />

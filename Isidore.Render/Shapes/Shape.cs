@@ -47,6 +47,8 @@ namespace Isidore.Render
             get { return useAlpha; }
             set { useAlpha = value; }
         }
+
+        /// <summary>Backing field for the <see cref="UseAlpha"/> switch.</summary>
         public bool useAlpha = true;
 
         /// <summary>
@@ -71,6 +73,32 @@ namespace Isidore.Render
             if(Materials != null)
                 for (int idx = 0; idx < Materials.Count; idx++)
                     Materials[idx].Apply(ref ray);
+        }
+
+        /// <summary>Enumerates the active materials at a hit without applying their effects.</summary>
+        public virtual IEnumerable<Material> MaterialsAt(RenderRay ray)
+        {
+            if (Materials == null) yield break;
+            foreach (MaterialStack stack in Materials)
+                foreach (Material material in ActiveMaterials(stack, ray))
+                    yield return material;
+        }
+
+        private static IEnumerable<Material> ActiveMaterials(MaterialStack stack, RenderRay ray)
+        {
+            foreach (Material material in stack)
+            {
+                if (!material.ActiveAt(ray)) continue;
+                if (material is MaterialMap map)
+                {
+                    MaterialStack selected = map.StackAt(ray);
+                    if (selected != null)
+                        foreach (Material layer in ActiveMaterials(selected, ray))
+                            yield return layer;
+                }
+                else
+                    yield return material;
+            }
         }
 
         /// <summary>
@@ -103,7 +131,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected Body CloneImp()
+        protected override Item CloneImp()
         {
             //var newCopy = (Shape)base.CloneImp();
             Shape newCopy = (Shape)MemberwiseClone();

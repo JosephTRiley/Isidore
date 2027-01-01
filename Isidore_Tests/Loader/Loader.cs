@@ -14,10 +14,11 @@ namespace Isidore_Tests
             // error monitors
             List<bool> passed = new List<bool>();
 
-            // Maths Tests
+            // Loader tests
             passed.Add(OBJ_Read.Run());
-            //passed.Add(Rhino3D_Read.Run());
+            passed.Add(Rhino3D_Read.Run());
             passed.Add(NASTRAN_Read.Run());
+            passed.Add(TecplotTest.Run());
 
             bool passedAll = true;
             foreach (bool pass in passed)

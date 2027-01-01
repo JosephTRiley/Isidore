@@ -20,6 +20,13 @@ namespace Isidore.Models
         #region  Fields & Properties
 
         /// <summary>
+        /// Process lists of samples in parallel. Defaults to false.
+        /// Each walk synchronizes its own timeline. Keep the model and
+        /// inputs fixed during sampling and use thread-safe noise functions.
+        /// </summary>
+        public bool UseMultiCores { get; set; }
+
+        /// <summary>
         /// The list of turbulence points used in this scatter point
         /// turbulence
         /// </summary>
@@ -69,6 +76,19 @@ namespace Isidore.Models
         #region Methods
 
         /// <summary>
+        /// Copies the point graph, preserving cycles and shared references,
+        /// and builds a new search tree over the copied points.
+        /// </summary>
+        public ReferencePointTurbulence Clone()
+        {
+            return new ReferencePointTurbulence(
+                ReferencePoint.CloneGraph(RefPts), Polynomial.Clone())
+            {
+                UseMultiCores = UseMultiCores
+            };
+        }
+
+        /// <summary>
         /// Retrieves the turbulence magnitude values
         /// at the given locations
         /// </summary>
@@ -78,13 +98,11 @@ namespace Isidore.Models
         public double[] GetVal(List<Point> pos, double now)
         {
             double[] val = new double[pos.Count];
-            for (int idx = 0; idx < pos.Count; idx++)
-                val[idx] = GetVal(pos[idx], now);
-            // This worked in C# but intermediately crashes in MATLAB
-            //Parallel.For(0, pos.Count, idx =>
-            //{
-            //    val[idx] = GetVal(pos[idx], now);
-            //});
+            if (UseMultiCores)
+                Parallel.For(0, val.Length, idx => val[idx] = GetVal(pos[idx], now));
+            else
+                for (int idx = 0; idx < val.Length; idx++)
+                    val[idx] = GetVal(pos[idx], now);
 
             return val;
         }
@@ -145,7 +163,7 @@ namespace Isidore.Models
                 double[] turbDist0, turbDist1;
                 val = GetInterpVal(refPt0, refPt1, pos, now,
                     out val0, out val1, out turbDist0, out turbDist1);
-                turbDist = turbDist0.Concat(turbDist1) as double[];
+                turbDist = turbDist0.Concat(turbDist1).ToArray();
             }
 
             return val;
@@ -232,11 +250,13 @@ namespace Isidore.Models
                 turbDist[idx] = pos.Distance(tpt);
 
                 // Point overlap handler
-                // Record index and break loop
+                // Records the first coincident point (the only 
+                // contributor), and keeps measuring the other distances
                 if (turbDist[idx] == 0)
                 {
-                    zeroDist = idx;
-                    break;
+                    if (zeroDist < 0)
+                        zeroDist = idx;
+                    continue;
                 }
 
                 // Inverse distance (used for influence)
@@ -292,8 +312,11 @@ namespace Isidore.Models
         public RefPtTurbStruct[] GetStruct(List<Point> pos, double now)
         {
             RefPtTurbStruct[] val = new RefPtTurbStruct[pos.Count];
-            for (int idx = 0; idx < pos.Count; idx++)
-                val[idx] = GetStruct(pos[idx], now);
+            if (UseMultiCores)
+                Parallel.For(0, val.Length, idx => val[idx] = GetStruct(pos[idx], now));
+            else
+                for (int idx = 0; idx < val.Length; idx++)
+                    val[idx] = GetStruct(pos[idx], now);
 
             return val;
         }

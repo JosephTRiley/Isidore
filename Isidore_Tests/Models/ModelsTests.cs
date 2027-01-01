@@ -32,6 +32,7 @@ namespace Isidore_Tests
 
             // Reference Point Turbulence Noise Point Test
             passed.Add(ReferencePointTurbulenceTest.Run());
+            passed.Add(ReferenceTurbulenceMaterialTest.Run());
 
             bool passedAll = true;
             foreach (bool pass in passed)

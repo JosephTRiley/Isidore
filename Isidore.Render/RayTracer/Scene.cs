@@ -3,7 +3,7 @@
     /// <summary>
     /// Scene is used to layout out the scenario to be rendered.
     /// </summary>
-    public class Scene
+    public partial class Scene
     {
         #region Fields & Properties      
 
@@ -33,6 +33,15 @@
         /// Signals whether to use multiple cores
         /// </summary>
         public bool UseMultiCores { get; set; } = true;
+
+        /// <summary>
+        /// Signals whether to search meshes on the GPU when the job is large
+        /// enough to gain from it. This turns itself off, leaving the search
+        /// to the CPU, if there is no GPU with double precision OpenCL or if
+        /// it fails.
+        /// </summary>
+        public bool UseGPU { get; set; } = true;
+        private readonly GpuTracer gpu = new GpuTracer();
 
 
         #endregion Fields & Properties
@@ -71,11 +80,18 @@
             for (int idx = 0; idx < Bodies.Count; idx++)
                 Bodies[idx].AdvanceToTime(now, force);
 
-            // Sets all projectors to now
-            //Projectors.ForEach(proj => proj.AdvanceToTime(now, force));
-            // Used a for loop so I can step into the loop
-            for (int idx = 0; idx < Projectors.Count; idx++)
-                Projectors[idx].AdvanceToTime(now, force);
+            // Advance source timelines even in a scene with no bodies.
+            for (int idx = 0; idx < Sources.Count; idx++)
+                Sources[idx].AdvanceToTime(now, force);
+
+            foreach (Projector projector in Projectors)
+            {
+                projector.UseMultiCores = UseMultiCores;
+                projector.AdvanceToTime(now, force);
+            }
+
+            // Rebuild from the current geometry and materials on every frame.
+            CollectFocusedLight(now);
 
             // Checks if there are any bodies present, if not, skips the trace
             if (Bodies.Count == 0)
@@ -98,22 +114,28 @@
         /// <returns> Intersection data tree array </returns>
         public void Render(ref Projector proj)
         {
-            // Accesses each surface's intersection application
-            // Lambda operations aren't permitted with references
-            for (int idx = 0; idx < Bodies.Count; idx++)
-                if(UseMultiCores)
-                    Bodies[idx].MultiCoreIntersect(ref proj);
-                else
-                    Bodies[idx].OneCoreIntersect(ref proj);
-
-
-            // Updates the ray tree associated with each pixel
+            TraceIntersections(ref proj);
+            Shade(proj);
             proj.UpdateRayTrees();
+        }
 
-            // Shader
-            //for (int idx = 0; idx < Sources.Count; idx++)
-            //    if (Sources.Count > 0)
-            //    Shade(scene, ref iData);
+        private void TraceIntersections(ref Projector proj)
+        {
+            try
+            {
+                if (UseGPU)
+                    UseGPU = gpu.Search(Bodies, proj.rays, UseMultiCores);
+                foreach (Body body in Bodies)
+                    if (UseMultiCores)
+                        body.MultiCoreIntersect(ref proj);
+                    else
+                        body.OneCoreIntersect(ref proj);
+            }
+            finally
+            {
+                // Release both camera and light passes before a shadow batch.
+                gpu.Release();
+            }
         }
 
         #endregion Methods

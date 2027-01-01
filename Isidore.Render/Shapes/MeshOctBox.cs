@@ -85,6 +85,13 @@ namespace Isidore.Render
             if (facetIndex == null)
                 facetIndex = Enumerable.Range(0, facets.Count).ToList();
 
+            // A rounded child center can exclude a triangle on the parent's
+            // outer face. Widen only the overlap tests, never the box used
+            // to subdivide again or the geometry tested against the ray.
+            var extents = new double[HalfLength.Length];
+            for (int i = 0; i < extents.Length; i++)
+                extents[i] = ConservativeExtent(CenterPoint.Comp[i], HalfLength[i]);
+
             // List of facet indices that overlap with this octbox
             List<int> list = new List<int>();
             // For each FacetIndex entry
@@ -93,7 +100,7 @@ namespace Isidore.Render
                 Point p0 = vertices[facets[facetIndex[idx]][0]].Position;
                 Point p1 = vertices[facets[facetIndex[idx]][1]].Position;
                 Point p2 = vertices[facets[facetIndex[idx]][2]].Position;
-                if (TriangleOverlap(p0, p1, p2))
+                if (TriangleOverlap(p0, p1, p2, extents))
                     list.Add(facetIndex[idx]);
             }
 
@@ -103,7 +110,7 @@ namespace Isidore.Render
         /// <summary>
         /// Creates a tree of subspace for this octree instance
         /// </summary>
-        new public void Subdivide()
+        public override void Subdivide()
         {
             OctBox[] cBox = Subdivide(this);
             childBoxes = new MeshOctBox[cBox.Length];
@@ -124,14 +131,16 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected OctBox CloneImp()
+        protected override Item CloneImp()
         {
             MeshOctBox newCopy = (MeshOctBox)MemberwiseClone();
 
             // Deep copy
             DeepCopyOverride(ref newCopy);
 
-            newCopy.AdvanceToTime(CurrentTime, true);
+            // (Only once this instance has been advanced)
+            if (!double.IsNaN(CurrentTime))
+                newCopy.AdvanceToTime(CurrentTime, true);
 
             return newCopy;
         }
@@ -148,9 +157,8 @@ namespace Isidore.Render
             DeepCopyOverride(ref baseCast);
 
             // public List<int> FacetOverlap;
-            List<int> newList = new List<int>();
-            FacetOverlap.ForEach(n => newList.Add(n));
-            copy.FacetOverlap = newList;
+            if (FacetOverlap != null)
+                copy.FacetOverlap = new List<int>(FacetOverlap);
         }
 
         #endregion Methods
