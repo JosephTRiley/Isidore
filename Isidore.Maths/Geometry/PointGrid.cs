@@ -372,8 +372,9 @@ namespace Isidore.Maths
             for (int idx = 1; idx < shift.Length; idx++)
                 shift[idx] = shift[idx - 1] * this.resolution[idx - 1];
 
-            // Reset all points
-            //this.ResetSurfacePts();
+            // Reset all points (border points start as surface points,
+            // which the neighbour search below relies on)
+            this.ResetSurfacePts();
 
             // Cycles through each point
             for (int idx = 0; idx < Points.Count; idx++)
@@ -503,10 +504,10 @@ namespace Isidore.Maths
             // Additional fields
             this.above = above; // Above marker
             Value = value; // point values
-            index = indx ?? new int[pos.Length];
+            index = indx ?? new int[Comp.Length];
 
             // Checks that all inputs agree
-            if (pos.Length != index.Length)
+            if (Comp.Length != index.Length)
                 throw new System.ArgumentException(
                     "All inputs must have the same number of values.", 
                     "GridPoint");
@@ -521,8 +522,10 @@ namespace Isidore.Maths
         /// <returns> Grid point copy </returns>
         new public GridPoint Clone()
         {
-            return new GridPoint((double[])Comp.Clone(), 
+            GridPoint newPt = new GridPoint((double[])Comp.Clone(), 
                 (int[])Index.Clone(), Above, Value);
+            newPt.OnSurface = OnSurface;
+            return newPt;
         }
 
         /// <summary>

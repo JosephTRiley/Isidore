@@ -343,7 +343,8 @@ namespace Isidore.Render
             {
                 iD[idx] = new T[rays[idx].rays.Count];
                 for (int ridx = 0; ridx < rays[idx].rays.Count; ridx++)
-                    iD[idx][ridx] = iP[idx][ridx].GetData<T>(name);
+                    if (iP[idx][ridx] != null)
+                        iD[idx][ridx] = iP[idx][ridx].GetData<T>(name);
             }
             return iD;
         }
@@ -361,7 +362,7 @@ namespace Isidore.Render
         /// Deep-copy clones this instance
         /// </summary>
         /// <returns> Clone copy of this instance </returns>
-        new protected virtual Item CloneImp()
+        protected override Item CloneImp()
         {
             Projector newCopy = (Projector)MemberwiseClone();
 
@@ -387,13 +388,15 @@ namespace Isidore.Render
             Item baseCast = copy; // This is a shallow copy
             base.DeepCopyOverride(ref baseCast);
 
+            // (Array.Clone would share every ray and tree)
+
             //protected internal RenderRay[] raysLocal;
             if (raysLocal != null)
-                copy.raysLocal = (RenderRay[])raysLocal.Clone();
+                copy.raysLocal = raysLocal.Select(r => r.Clone()).ToArray();
 
             //protected internal RayTree[] rays;
             if (rays != null)
-                copy.rays = (RayTree[])rays.Clone();
+                copy.rays = rays.Select(t => t.Clone()).ToArray();
 
         }
 

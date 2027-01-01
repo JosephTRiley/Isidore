@@ -14,14 +14,10 @@ namespace Isidore.Render
         #region Fields & Properties
 
         /// <summary>
-        /// Current time of the material
+        /// Materials have no independent timeline. This value remains zero.
+        /// Use the ray's time for time-dependent material effects.
         /// </summary>
-        public double CurrentTime { get { return currentTime; } }
-
-        /// <summary>
-        /// Current time of the material
-        /// </summary>
-        internal double currentTime;
+        public double CurrentTime => 0.0;
 
         /// <summary>
         /// Previous states maintained by the material
@@ -84,7 +80,7 @@ namespace Isidore.Render
             if (sData != null)
             {
                 // Checks if alpha map has a non-zero value (and is not null)
-                if (Alpha != null && Alpha.GetVal(sData.U, sData.V) > 0)
+                if (Alpha != null && !(Alpha.GetVal(sData.U, sData.V) > 0))
                     return false;
             }
 
